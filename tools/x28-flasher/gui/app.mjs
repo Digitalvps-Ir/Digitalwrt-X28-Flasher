@@ -63,6 +63,8 @@ const state = {
   uartTimer: null,
   duDiagnostics: null,
   duTimer: null,
+  pollProfile: "auto",
+  autoMonitor: false,
 };
 
 async function api(path, body) {
@@ -233,6 +235,7 @@ function watch({ id, kind, allow_incomplete }) {
     drawConsole();
     if (d.code !== null) {
       es.close();
+      stopAutoMonitor();
       await refresh();
       const wasPw = state.pw;
       state.pw = null;
@@ -262,7 +265,7 @@ async function start(action, params = {}) {
 /* ---------- screens ---------- */
 function go(id) {
   state.screen = id;
-  if (!(state.pw && state.pw.step === 3 && busy())) state.pw = null; // the power wizard keeps its console while its job runs
+  if (!(state.pw && state.pw.step >= 3 && busy())) state.pw = null; // the power wizard keeps its console while its job runs
   clearInterval(state.uartTimer);
   drawSide();
   drawView();
@@ -310,6 +313,7 @@ function duPanel() {
         ${d ? `<button class="btn" data-act="du-export">Export report</button>` : ""}
       </div>
     </div>
+    <label class="f" style="max-width:320px;margin-top:12px"><span class="lbl">USB connection polling</span><select id="du-poll"><option value="auto" ${state.pollProfile === "auto" ? "selected" : ""}>Auto · 10 ms then 25 ms</option><option value="10" ${state.pollProfile === "10" ? "selected" : ""}>Priority · 10 ms</option><option value="20" ${state.pollProfile === "20" ? "selected" : ""}>Balanced · 20 ms</option><option value="50" ${state.pollProfile === "50" ? "selected" : ""}>Low load · 50 ms</option></select><small class="mut">This is the delay between USB searches, not a guaranteed handshake time. The listener starts before you connect power.</small></label>
     ${d ? `<div style="margin-top:15px">
       <p class="mono">${hostText}</p>
       <b>${esc(d.result.code)}</b><p class="mut">${esc(d.result.advice)}</p>
@@ -346,16 +350,26 @@ function powerWizard(title) {
       <div style="position:relative;width:132px;height:132px"><svg width="132" height="132" viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="54" fill="none" style="stroke:var(--line)" stroke-width="8"/><circle cx="66" cy="66" r="54" fill="none" stroke="currentColor" style="color:var(--acc)" stroke-width="8" stroke-linecap="round" stroke-dasharray="339.3" stroke-dashoffset="${339.3 * (1 - p.count / 10)}" transform="rotate(-90 66 66)"/></svg>
       <span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:40px">${p.count}</span></div>
       <h2>Keep the power off</h2><p class="lead">Wait 10 seconds. The next step starts by itself.</p>`
+        : p.step === 4
+          ? `<svg class="spin" width="72" height="72" viewBox="0 0 72 72" fill="none" stroke-width="5" stroke-linecap="round" aria-hidden="true"><circle cx="36" cy="36" r="28" style="stroke:var(--line)"/><path d="M36 8a28 28 0 0 1 28 28" stroke="currentColor" style="color:var(--acc)"/></svg><h2>Arming the USB listener</h2><p class="lead">Keep modem power disconnected. Wait for the ready message before plugging it in.</p>`
         : WRITES.includes(p.kind) && !p.plug
           ? `<svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--acc)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v12H4zM8 10h8M8 14h5"/></svg>
       <h2>Type the confirmation phrase</h2><p class="lead">Type the exact phrase the tool shows below. Keep the modem unplugged: you plug it in at the next step.</p>`
           : `<svg class="spin" width="72" height="72" viewBox="0 0 72 72" fill="none" stroke-width="5" stroke-linecap="round" aria-hidden="true"><circle cx="36" cy="36" r="28" style="stroke:var(--line)"/><path d="M36 8a28 28 0 0 1 28 28" stroke="currentColor" style="color:var(--acc)"/></svg>
-      <h2>Power on the modem now</h2><p class="lead">Plug the power in, no buttons. Looking for the device on USB.</p>`;
+      <h2>USB listener ready — power on now</h2><p class="lead">Plug the power in, no buttons. The connection process is already searching for the modem.</p>`;
   return `<div style="display:flex;flex-direction:column;align-items:center;gap:24px;padding-top:12px">
     <ol class="steps">${["Power off", "Wait", "Power on"].map((l, k) => `<li style="color:${c(k + 1)}"><i>${k + 1}</i>${l}</li>${k < 2 ? '<li style="width:36px;height:1px;background:var(--line2)"></li>' : ""}`).join("")}</ol>
     <div class="box center" style="width:min(520px,100%);padding:36px;display:flex;flex-direction:column;align-items:center;gap:18px">${body}</div>
     <div style="width:min(760px,100%)">${consoleHtml()}</div>
     ${busy() ? "" : `<button class="btn" data-act="pw-cancel">Cancel</button>`}</div>`;
+}
+async function stopAutoMonitor() {
+  if (!state.autoMonitor) return;
+  state.autoMonitor = false;
+  try {
+    await api("/api/du-monitor", { on: false });
+    state.duDiagnostics = await api("/api/du-diagnostics");
+  } catch { /* The connection result remains visible even if diagnostics stop fails. */ }
 }
 async function openPower(kind, params) {
   state.job = null;
@@ -366,6 +380,13 @@ async function openPower(kind, params) {
     if (await start(kind, params)) drawView();
     return;
   }
+  params = { ...params, poll_profile: state.pollProfile };
+  if (!state.duDiagnostics?.monitor?.active) {
+    try {
+      await api("/api/du-monitor", { on: true });
+      state.autoMonitor = true;
+    } catch { state.autoMonitor = false; }
+  }
   state.pw = { step: 1, count: 10, kind, params, plug: true }; // the connection comes first now, so step 3 is "plug in"
   drawSide();
   drawView();
@@ -373,16 +394,21 @@ async function openPower(kind, params) {
 /* Flash, SSH access and Rescue run like Backup: Power off, 10 s, then the job starts. The tool asks for its typed phrase first (the modem stays off),
    and only when it says it needs the modem does the page say "plug in now". */
 const POWER_OFF = "modem power must be OFF now",
-  CONNECTED = /Preloader|DAXML|DA\d/;
+  CONNECTED = /Device detected :\)|Successfully booted to Download Agent/;
 function powerStep(j) {
   if (!state.pw || state.pw.kind !== j.kind) return;
   const at = j.lines.findIndex((l) => l.includes(POWER_OFF));
+  if (at >= 0 && state.pw.step === 4) {
+    state.pw.step = 3;
+    drawView();
+  }
   if (
     at >= 0 &&
     state.pw.step === 3 &&
     j.lines.slice(at + 1).some((l) => CONNECTED.test(l))
   ) {
     state.pw = null;
+    stopAutoMonitor();
     drawView();
     refresh();
   }
@@ -397,7 +423,7 @@ function pwNext() {
     p.count--;
     if (p.count > 0) return drawView();
     clearInterval(p.timer);
-    p.step = 3;
+    p.step = 4;
     drawView();
     if (!(await start(p.kind, p.params))) {
       state.pw = null;
@@ -858,6 +884,7 @@ document.addEventListener("click", async (e) => {
   if (a === "pw-cancel") {
     if (state.pw && state.pw.timer) clearInterval(state.pw.timer);
     state.pw = null;
+    stopAutoMonitor();
     return go("home");
   }
   if (a === "backup")
@@ -983,6 +1010,7 @@ document.addEventListener("click", async (e) => {
 });
 document.addEventListener("change", (e) => {
   if (e.target.name === "rd-part") state.readPart = e.target.value; // the Read list survives a redraw
+  if (e.target.id === "du-poll") state.pollProfile = e.target.value;
 });
 document.addEventListener("change", (e) => {
   // the rehearsal switch: off means the real write, which builds on a verified rehearsal

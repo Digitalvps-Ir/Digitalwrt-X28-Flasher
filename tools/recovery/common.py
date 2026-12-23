@@ -184,7 +184,7 @@ def loaded_code_matches(module):
         return False
 
 
-SLOT_TOOLS = ('slot_entry.py', 'slot_session.py', 'restore_entry.py', 'common.py', 'read_by_name.py', 'write_verify.py', 'setup_mtkclient.py',
+SLOT_TOOLS = ('slot_entry.py', 'slot_session.py', 'restore_entry.py', 'common.py', 'read_by_name.py', 'du_fast_handshake.py', 'write_verify.py', 'setup_mtkclient.py',
               'changed_restore.py', 'read_verify.py')
 
 

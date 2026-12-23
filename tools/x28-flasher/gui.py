@@ -398,13 +398,14 @@ class App:
         self.du_monitor = du_diagnostics.PortMonitor()
         self.du_host = du_diagnostics.HostProbe()
 
-    def new_session(self, loader):
+    def new_session(self, loader, poll_profile="auto"):
         fl = self.fl
         sock = str(RUN_FILE.parent / f"session-{secrets.token_hex(8)}.sock")
         argv = [sys.executable, "session", "--sock", sock, "--loader", loader] if fl.FROZEN else \
             [str(fl.VENV_PY), str(Path(fl.__file__).resolve()), "session", "--sock", sock, "--loader", loader]
         RUN_FILE.parent.mkdir(mode=0o700, exist_ok=True)
-        self.session = SessionLink(argv, {"X28_RECOVERY": str(fl.RECOVERY), "X28_SESSION_KEY": secrets.token_hex(32)}, sock, self)
+        self.session = SessionLink(argv, {"X28_RECOVERY": str(fl.RECOVERY), "X28_SESSION_KEY": secrets.token_hex(32),
+                                          "X28_USB_POLL_MS": poll_profile}, sock, self)
         return self.session
 
     def disconnect(self, force=False):
@@ -414,7 +415,7 @@ class App:
     def config(self):
         import wizard
         from common import PRIVATE
-        return wizard.Config(PRIVATE / "x28-flasher.json")
+        return wizard.Config(PRIVATE / "digitalwrt-x28-flasher.json")
 
     def loader_path(self, params=None):
         import da_file
@@ -449,7 +450,9 @@ class App:
                     except ValueError:
                         pass
             if action in SESSION_ACTIONS:  # one process holds the modem connection: only the first action needs a power cycle
-                link = self.session if self.session and not self.session.closing and self.session.code is None else self.new_session(loader)
+                from du_fast_handshake import selected_profile
+                poll_profile = selected_profile(params.get("poll_profile", "auto"))
+                link = self.session if self.session and not self.session.closing and self.session.code is None else self.new_session(loader, poll_profile)
                 job = RunJob(action, link, on_line)
                 job.allow_incomplete = action == "backup" and "--allow-incomplete" in argv
                 link.active = job

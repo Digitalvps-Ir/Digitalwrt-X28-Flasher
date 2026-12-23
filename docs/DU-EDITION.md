@@ -6,11 +6,14 @@ Press **Check now** before or after a connection attempt. The card reports Media
 
 Press **Watch for 10 minutes** before powering the modem to record COM appearance, disappearance and port-number changes. The worker samples every 100 ms and keeps at most 512 transitions in memory. It stops automatically after ten minutes or when **Stop watch** is pressed. A port visible for less than one sampling interval can still be missed; the recovery connection itself is managed by the existing mtkclient listener.
 
+For a new connection, the app now starts this watch automatically, waits ten seconds with modem power off, and starts the mtkclient session **before** showing the power-on instruction. The power-on screen appears only after the session prints its armed marker. The DU session replaces mtkclient's 300 ms idle gap between USB searches with **Auto** (10 ms for the first minute, then 25 ms), or a selectable fixed 10, 20 or 50 ms delay. This is a polling delay, not a bound on Windows enumeration or a promise of handshake completion. Keep the USB data cable connected and use stable modem power; a failed write is never retried automatically.
+
 **Check now** also reports whether the Windows UsbDk service is installed and the bundled libusb DLL can load. This does not prove that the modem can be enumerated or opened. These host checks are cached for ten seconds to avoid repeated driver probes during the watch. **Export report** downloads a JSON summary of those checks, the detected COM numbers and bounded transition history. The report does not include raw command logs or device serial numbers, but review it before sharing because its timestamps and port numbers describe your workstation.
 
 The diagnostic response excludes raw logs, serial numbers, MEID, IMEI and MAC addresses. It is available only through the app's authenticated localhost session. The underlying flasher's backup, identity, confirmation and read-back guards remain in place.
 
 On Windows, the launcher, installer identity, runtime state file and native log use the **Digitalwrt X28 Flasher** name. The runtime state is separate from upstream X28 Flasher, so both apps do not compete for the same `running.json` file. Recovery data under the upstream private directory is left intact.
+The GUI's saved loader preference also uses a separate config file. A fresh DU launch therefore selects its bundled DA instead of an old path into the upstream app installation.
 
 ## Verification
 

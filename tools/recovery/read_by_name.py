@@ -67,9 +67,11 @@ def connect(out, loader):
         config.loader = str(loader.resolve())
     config.gpt_settings = GptSettings(0, 0, 0)
     mtk = Mtk(config=config, loglevel=logging.INFO)
+    from du_fast_handshake import install
+    profile = install(mtk.port)
     config.set_peek(mtk.daloader.peek)
     handler = DaHandler(mtk, logging.INFO)
-    print("modem power must be OFF now; plug it in when mtkclient is waiting", flush=True)
+    print(f"modem power must be OFF now; USB listener armed ({profile} poll profile). Plug in power now", flush=True)
     mtk = handler.connect(mtk, str(out))
     mtk = mtk and handler.configure_da(mtk)
     if mtk is None:

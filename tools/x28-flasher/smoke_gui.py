@@ -9,6 +9,7 @@ from pathlib import Path
 
 import gui
 import du_diagnostics
+import du_fast_handshake
 
 
 def wait(predicate):
@@ -26,6 +27,7 @@ def command(script):
 assert subprocess.check_output([sys.executable], env={**os.environ, 'X28_ASKPASS': '1', 'X28_PW': 'test-password'}).strip() == b'test-password'
 if sys.platform == 'win32':
     assert du_diagnostics.host_snapshot()['libusb'] == 'available', 'bundled libusb DLL did not load'
+assert du_fast_handshake.poll_seconds('auto', 0) == 0.01
 
 with tempfile.TemporaryDirectory() as folder:
     folder = Path(folder)
