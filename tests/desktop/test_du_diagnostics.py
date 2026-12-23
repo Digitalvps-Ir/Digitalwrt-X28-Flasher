@@ -7,6 +7,15 @@ import du_diagnostics
 
 
 class DiagnosticsTests(unittest.TestCase):
+    def test_monitor_records_changes_without_identifiers(self):
+        states = [[], [{"port": "COM8", "vid": "0E8D", "pid": "2000"}], []]
+        monitor = du_diagnostics.PortMonitor(scan=lambda: states.pop(0), interval=0.1)
+        for at in ("2026-12-24T00:00:00Z", "2026-12-24T00:00:01Z", "2026-12-24T00:00:02Z"):
+            monitor.sample_once(at)
+        result = monitor.status()
+        self.assertEqual([event["ports"] for event in result["events"]], [[{"port": "COM8", "vid": "0E8D", "pid": "2000"}], []])
+        self.assertEqual(result["interval_ms"], 100)
+
     def test_com_change_and_private_serial_redacted(self):
         ports = [
             types.SimpleNamespace(device="COM11", vid=0x0E8D, pid=0x2000, serial_number="PRIVATE"),

@@ -454,3 +454,6 @@ pre {
     border-bottom: 1px solid var(--line);
   }
 }
+.du-events { margin: 12px 0; padding-inline-start: 22px; max-height: 180px; overflow: auto; font-size: 12px; line-height: 1.65; }
+.du-events li { overflow-wrap: anywhere; }
+.du-events time { color: var(--dim); font-variant-numeric: tabular-nums; margin-inline-end: 8px; }

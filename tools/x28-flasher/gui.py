@@ -395,6 +395,8 @@ class App:
         self.port = 0
         self.session = None
         self.lock = threading.Lock()
+        import du_diagnostics
+        self.du_monitor = du_diagnostics.PortMonitor()
 
     def new_session(self, loader):
         fl = self.fl
@@ -583,7 +585,7 @@ def make_handler(app):
             if url.path == "/api/du-diagnostics":
                 import du_diagnostics
                 lines = app.current.lines if app.current else ()
-                return self.reply(200, du_diagnostics.snapshot(lines))
+                return self.reply(200, {**du_diagnostics.snapshot(lines), "monitor": app.du_monitor.status()})
             if url.path == "/api/boot":
                 import boot_ssh
                 try:
@@ -625,6 +627,9 @@ def make_handler(app):
                 if path == ["api", "job"]:
                     job = app.start_job(data.get("action"), data)
                     return self.reply(200, job.summary())
+                if path == ["api", "du-monitor"]:
+                    app.du_monitor.start() if data.get("on") is True else app.du_monitor.stop()
+                    return self.reply(200, app.du_monitor.status())
                 if len(path) == 4 and path[:2] == ["api", "job"] and path[2] in app.jobs:
                     job = app.jobs[path[2]]
                     if path[3] == "input":

@@ -62,6 +62,7 @@ const state = {
   pw: null,
   uartTimer: null,
   duDiagnostics: null,
+  duTimer: null,
 };
 
 async function api(path, body) {
@@ -299,8 +300,8 @@ function viewHome() {
   return `${head("What do you want to do?", i ? "The board has been read. Back up before you change anything." : "Start with Connect device, then take a backup.")}
   ${setupPanel()}
   <div class="box" style="margin-bottom:18px;padding:20px">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><b>DU USB / COM diagnostics</b><p class="mut" style="margin:5px 0 0">Read-only check for changing COM numbers, host driver errors and the last connection stage.</p></div><button class="btn" data-act="du-diagnostics">Check now</button></div>
-    ${state.duDiagnostics ? `<div style="margin-top:15px"><b>${esc(state.duDiagnostics.result.code)}</b><p class="mut">${esc(state.duDiagnostics.result.advice)}</p><p class="mono">${state.duDiagnostics.ports.length ? state.duDiagnostics.ports.map((p) => `${esc(p.port)} · 0E8D:${esc(p.pid)}`).join(" · ") : "No MediaTek COM port in this snapshot"}</p><small class="mut">${esc(state.duDiagnostics.note)}</small></div>` : ""}
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><b>DU USB / COM diagnostics</b><p class="mut" style="margin:5px 0 0">Read-only check for changing COM numbers, host driver errors and the last connection stage.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="du-diagnostics">Check now</button><button class="btn" data-act="du-monitor">${state.duDiagnostics?.monitor?.active ? "Stop watch" : "Watch for 3 minutes"}</button></div></div>
+    ${state.duDiagnostics ? `<div style="margin-top:15px"><b>${esc(state.duDiagnostics.result.code)}</b><p class="mut">${esc(state.duDiagnostics.result.advice)}</p><p class="mono">${state.duDiagnostics.ports.length ? state.duDiagnostics.ports.map((p) => `${esc(p.port)} · 0E8D:${esc(p.pid)}`).join(" · ") : "No MediaTek COM port in this snapshot"}</p>${state.duDiagnostics.monitor?.active ? `<small class="mut">Watching every ${state.duDiagnostics.monitor.interval_ms} ms · start the modem's normal power sequence when ready</small>` : ""}${state.duDiagnostics.monitor?.events?.length ? `<ol class="du-events">${state.duDiagnostics.monitor.events.slice(-8).reverse().map((e) => `<li><time>${esc(new Date(e.at).toLocaleTimeString())}</time> ${esc(e.kind)} · ${e.ports.length ? e.ports.map((p) => `${esc(p.port)} (${esc(p.pid)})`).join(", ") : "no MediaTek COM port"}</li>`).join("")}</ol>` : ""}<small class="mut">${esc(state.duDiagnostics.note)}</small></div>` : ""}
   </div>
   <div class="grid3">${MENU.map(([id, label, desc]) => {
     return `<button class="card ${id === "backup" ? "start" : ""}" data-go="${id}"><span style="color:var(--acc)">${svg(ICON[id], "currentColor", 24)}</span><b style="font-size:15px">${label}</b><span class="mut" style="font-size:12.5px;line-height:1.5">${desc}</span></button>`;
@@ -655,6 +656,23 @@ document.addEventListener("click", async (e) => {
   if (a === "du-diagnostics") {
     try { state.duDiagnostics = await api("/api/du-diagnostics"); drawView(); }
     catch (er) { alert(er.message); }
+    return;
+  }
+  if (a === "du-monitor") {
+    try {
+      const on = !state.duDiagnostics?.monitor?.active;
+      await api("/api/du-monitor", { on });
+      state.duDiagnostics = await api("/api/du-diagnostics");
+      drawView();
+      if (state.duTimer) clearInterval(state.duTimer);
+      state.duTimer = on ? setInterval(async () => {
+        try {
+          state.duDiagnostics = await api("/api/du-diagnostics");
+          if (state.screen === "home") drawView();
+          if (!state.duDiagnostics.monitor.active) { clearInterval(state.duTimer); state.duTimer = null; }
+        } catch { clearInterval(state.duTimer); state.duTimer = null; }
+      }, 500) : null;
+    } catch (er) { alert(er.message); }
     return;
   }
   if (a === "connect") {

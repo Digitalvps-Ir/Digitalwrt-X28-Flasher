@@ -17,7 +17,7 @@ using Microsoft.Web.WebView2.WinForms;
 sealed class FlasherWindow : Form
 {
     readonly WebView2 web = new WebView2();
-    readonly Label status = new Label { Text = "Starting X28 Flasher…", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter };
+    readonly Label status = new Label { Text = "Starting DigitalWRT X28 DU…", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter };
     readonly HttpClient http = new HttpClient(new HttpClientHandler { UseProxy = false, UseCookies = false });
     readonly TaskCompletionSource<Uri> ready = new TaskCompletionSource<Uri>();
     readonly JavaScriptSerializer json = new JavaScriptSerializer();
@@ -34,7 +34,7 @@ sealed class FlasherWindow : Form
     public FlasherWindow(bool test)
     {
         selftest = test;
-        Text = "X28 Flasher";
+        Text = "DigitalWRT X28 DU";
         ClientSize = new Size(1280, 860);
         MinimumSize = new Size(800, 600);
         StartPosition = FormStartPosition.CenterScreen;
@@ -130,7 +130,7 @@ sealed class FlasherWindow : Form
         {
             ExitCode = 1;
             if (Directory.Exists(folder)) Log(error.ToString());
-            status.Text = "Could not start X28 Flasher.\n" + error.Message;
+            status.Text = "Could not start DigitalWRT X28 DU.\n" + error.Message;
             if (selftest) Close();
         }
     }

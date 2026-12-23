@@ -280,6 +280,13 @@ class ServerTests(unittest.TestCase):
         data = json.loads(body)
         self.assertEqual(data["result"]["code"], "NO_FAILURE_CLASSIFIED")
         self.assertIn("ports", data)
+        headers = {**cookie, "Origin": f"http://127.0.0.1:{self.app.port}", "Content-Type": "application/json"}
+        self.assertEqual(self.call("POST", "/api/du-monitor", headers, b'{"on":true}')[0], 200)
+        status, body, _ = self.call("GET", "/api/du-diagnostics", cookie)
+        self.assertEqual(status, 200)
+        self.assertTrue(json.loads(body)["monitor"]["active"])
+        self.assertEqual(self.call("POST", "/api/du-monitor", headers, b'{"on":false}')[0], 200)
+        self.assertFalse(self.app.du_monitor.status()["active"])
 
     def test_frontend_assets_require_login_and_have_browser_content_types(self):
         cookie = {"Cookie": f"x28={self.app.token}"}

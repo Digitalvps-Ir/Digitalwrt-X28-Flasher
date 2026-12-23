@@ -4,6 +4,9 @@ Never returns a device serial, MEID, IMEI, MAC address, or raw job log.
 """
 import re
 import sys
+import threading
+import time
+from datetime import datetime, timezone
 
 MTK_VENDOR = 0x0E8D
 
@@ -48,3 +51,60 @@ def classify(lines):
 def snapshot(lines=(), comports=None):
     return {"platform": sys.platform, "ports": ports_snapshot(comports), "result": classify(list(lines)),
             "note": "Read-only snapshot. A transient preloader port may disappear before this scan; the USB session listener must already be running."}
+
+
+class PortMonitor:
+    """Bounded, read-only COM transition recorder; no fixed port or device writes."""
+
+    def __init__(self, scan=ports_snapshot, interval=0.1, duration=180):
+        self.scan, self.interval, self.duration = scan, interval, duration
+        self.lock = threading.Lock()
+        self.stop_event = threading.Event()
+        self.active = False
+        self.events = []
+        self.current = []
+        self.started = None
+        self.thread = None
+
+    def sample_once(self, now=None):
+        now = now or datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+        try:
+            found = self.scan()
+        except (OSError, ValueError):
+            found = None
+        with self.lock:
+            if found is None:
+                self.events.append({"at": now, "kind": "scan-error", "ports": []})
+            elif found != self.current:
+                self.current = found
+                self.events.append({"at": now, "kind": "changed", "ports": found})
+            self.events = self.events[-128:]
+
+    def start(self):
+        with self.lock:
+            if self.active:
+                return
+            self.active, self.events, self.current = True, [], []
+            self.started = time.monotonic()
+            self.stop_event.clear()
+        self.thread = threading.Thread(target=self._run, daemon=True)
+        self.thread.start()
+
+    def _run(self):
+        try:
+            self.sample_once()
+            while not self.stop_event.wait(self.interval) and time.monotonic() - self.started < self.duration:
+                self.sample_once()
+        finally:
+            with self.lock:
+                self.active = False
+
+    def stop(self):
+        self.stop_event.set()
+        if self.thread and self.thread is not threading.current_thread():
+            self.thread.join(timeout=max(0.3, self.interval * 2))
+
+    def status(self):
+        with self.lock:
+            return {"active": self.active, "ports": list(self.current), "events": list(self.events),
+                    "duration_seconds": self.duration, "interval_ms": round(self.interval * 1000)}
