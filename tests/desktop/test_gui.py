@@ -272,6 +272,15 @@ class ServerTests(unittest.TestCase):
         cookie = r.getheader("Set-Cookie").split(";")[0]
         self.assertEqual(self.call("GET", "/", {"Cookie": cookie})[0], 200)
 
+    def test_du_diagnostics_requires_session_and_returns_read_only_stage(self):
+        self.assertEqual(self.call("GET", "/api/du-diagnostics")[0], 403)
+        cookie = {"Cookie": f"x28={self.app.token}"}
+        status, body, _ = self.call("GET", "/api/du-diagnostics", cookie)
+        self.assertEqual(status, 200)
+        data = json.loads(body)
+        self.assertEqual(data["result"]["code"], "NO_FAILURE_CLASSIFIED")
+        self.assertIn("ports", data)
+
     def test_frontend_assets_require_login_and_have_browser_content_types(self):
         cookie = {"Cookie": f"x28={self.app.token}"}
         _, index, _ = self.call("GET", "/", cookie)

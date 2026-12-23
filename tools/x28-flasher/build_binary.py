@@ -107,7 +107,7 @@ def main():
         cmd += ["--collect-all", "winpty"]  # ConPTY and its native extension ship inside the Windows installer
     for pkg_name in ("mtkclient", "usb", "serial", "Crypto", "Cryptodome", "colorama", "questionary", "prompt_toolkit"):
         cmd += ["--collect-submodules", pkg_name]
-    for name in ("session_host",):  # only imported by name at run time (x28_flasher session), so PyInstaller's scan would miss it
+    for name in ("session_host", "du_diagnostics"):  # loaded by the session or local API at run time
         cmd += ["--hidden-import", name]
     for name in stdlib_imports([f for f, d in data if f.suffix == ".py" and d in ("recovery", "build", "tools/build", "tools/firmware")]):
         cmd += ["--hidden-import", name]

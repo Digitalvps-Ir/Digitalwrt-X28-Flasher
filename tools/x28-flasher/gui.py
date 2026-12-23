@@ -580,6 +580,10 @@ def make_handler(app):
                 return self.reply(200, (ASSETS / filename).read_bytes(), content_type)
             if url.path == "/api/state":
                 return self.reply(200, app.state())
+            if url.path == "/api/du-diagnostics":
+                import du_diagnostics
+                lines = app.current.lines if app.current else ()
+                return self.reply(200, du_diagnostics.snapshot(lines))
             if url.path == "/api/boot":
                 import boot_ssh
                 try:

@@ -4,6 +4,8 @@
 
 # X28 Flasher
 
+The optional [X28 DU diagnostics edition](docs/DU-EDITION.md) adds read-only USB/COM triage for the DU recovery path.
+
 Back up and flash your **ZLT X28 5G modem (MediaTek MT6890 / T750)** from a desktop app.
 
 [Download](https://github.com/mralinp/x28-flasher/releases) · [Quick start](#quick-start) · [Full guide](docs/USAGE.md) · [Contribute](CONTRIBUTING.md)

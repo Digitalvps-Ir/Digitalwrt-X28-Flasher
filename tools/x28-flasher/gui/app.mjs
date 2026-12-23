@@ -61,6 +61,7 @@ const state = {
   es: null,
   pw: null,
   uartTimer: null,
+  duDiagnostics: null,
 };
 
 async function api(path, body) {
@@ -297,6 +298,10 @@ function viewHome() {
   const i = state.st && state.st.info;
   return `${head("What do you want to do?", i ? "The board has been read. Back up before you change anything." : "Start with Connect device, then take a backup.")}
   ${setupPanel()}
+  <div class="box" style="margin-bottom:18px;padding:20px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><b>DU USB / COM diagnostics</b><p class="mut" style="margin:5px 0 0">Read-only check for changing COM numbers, host driver errors and the last connection stage.</p></div><button class="btn" data-act="du-diagnostics">Check now</button></div>
+    ${state.duDiagnostics ? `<div style="margin-top:15px"><b>${esc(state.duDiagnostics.result.code)}</b><p class="mut">${esc(state.duDiagnostics.result.advice)}</p><p class="mono">${state.duDiagnostics.ports.length ? state.duDiagnostics.ports.map((p) => `${esc(p.port)} · 0E8D:${esc(p.pid)}`).join(" · ") : "No MediaTek COM port in this snapshot"}</p><small class="mut">${esc(state.duDiagnostics.note)}</small></div>` : ""}
+  </div>
   <div class="grid3">${MENU.map(([id, label, desc]) => {
     return `<button class="card ${id === "backup" ? "start" : ""}" data-go="${id}"><span style="color:var(--acc)">${svg(ICON[id], "currentColor", 24)}</span><b style="font-size:15px">${label}</b><span class="mut" style="font-size:12.5px;line-height:1.5">${desc}</span></button>`;
   }).join("")}</div>`;
@@ -647,6 +652,11 @@ document.addEventListener("click", async (e) => {
     return api(`/api/job/${state.job.id}/input`, { text: t.dataset.send });
   const a = t.dataset.act;
   if (busy() && STARTS.includes(a)) return;
+  if (a === "du-diagnostics") {
+    try { state.duDiagnostics = await api("/api/du-diagnostics"); drawView(); }
+    catch (er) { alert(er.message); }
+    return;
+  }
   if (a === "connect") {
     state.screen = "wizard";
     return openPower("identify", {});
