@@ -314,9 +314,9 @@ function duPanel() {
       <p class="mono">${hostText}</p>
       <b>${esc(d.result.code)}</b><p class="mut">${esc(d.result.advice)}</p>
       <p class="mono">${d.ports.length ? d.ports.map((p) => `${esc(p.port)} · 0E8D:${esc(p.pid)}`).join(" · ") : "No MediaTek COM port in this snapshot"}</p>
-      ${monitor?.active ? `<small class="mut">Watching every ${monitor.interval_ms} ms for up to ${duration} minutes · start the modem's normal power sequence when ready</small>` : ""}
+      ${monitor?.active ? `<small class="mut" style="display:block;margin-top:8px">Watching every ${monitor.interval_ms} ms for up to ${duration} minutes · start the modem's normal power sequence when ready</small>` : ""}
       ${events.length ? `<ol class="du-events">${events.map((e) => `<li><time>${esc(new Date(e.at).toLocaleTimeString())}</time> ${esc(e.kind)} · ${e.ports.length ? e.ports.map((p) => `${esc(p.port)} (${esc(p.pid)})`).join(", ") : "no MediaTek COM port"}</li>`).join("")}</ol>` : ""}
-      <small class="mut">${esc(d.note)}</small>
+      <small class="mut" style="display:block;margin-top:8px">${esc(d.note)}</small>
     </div>` : ""}
   </div>`;
 }
