@@ -306,7 +306,7 @@ function duPanel() {
   const events = monitor?.events?.slice(-12).reverse() || [];
   return `<div class="box" style="margin-bottom:18px;padding:20px">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-      <div><b>DU recovery diagnostics</b><p class="mut" style="margin:5px 0 0">Read-only USB host, changing COM ports and last connection stage.</p></div>
+      <div><b>DU recovery diagnostics</b><p class="mut" style="margin:5px 0 0">Read-only USB host, changing COM ports and last connection stage. Connection follows MediaTek USB IDs automatically, not a saved COM number.</p></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn" data-act="du-diagnostics">Check now</button>
         <button class="btn" data-act="du-monitor">${monitor?.active ? "Stop watch" : `Watch for ${duration} minutes`}</button>
@@ -319,7 +319,7 @@ function duPanel() {
       <b>${esc(d.result.code)}</b><p class="mut">${esc(d.result.advice)}</p>
       <p class="mono">${d.ports.length ? d.ports.map((p) => `${esc(p.port)} · 0E8D:${esc(p.pid)}`).join(" · ") : "No MediaTek COM port in this snapshot"}</p>
       ${monitor?.active ? `<small class="mut" style="display:block;margin-top:8px">Watching every ${monitor.interval_ms} ms for up to ${duration} minutes · start the modem's normal power sequence when ready</small>` : ""}
-      ${events.length ? `<ol class="du-events">${events.map((e) => `<li><time>${esc(new Date(e.at).toLocaleTimeString())}</time> ${esc(e.kind)} · ${e.ports.length ? e.ports.map((p) => `${esc(p.port)} (${esc(p.pid)})`).join(", ") : "no MediaTek COM port"}</li>`).join("")}</ol>` : ""}
+      ${events.length ? `<ol class="du-events">${events.map((e) => `<li><time>${esc(new Date(e.at).toLocaleTimeString())}</time> ${e.kind === "possible-renumber" ? `Possible COM change ${esc(e.previous_port)} → ${esc(e.ports[0]?.port || "unknown")}` : `${esc(e.kind)} · ${e.ports.length ? e.ports.map((p) => `${esc(p.port)} (${esc(p.pid)})`).join(", ") : "no MediaTek COM port"}`}</li>`).join("")}</ol>` : ""}
       <small class="mut" style="display:block;margin-top:8px">${esc(d.note)}</small>
     </div>` : ""}
   </div>`;

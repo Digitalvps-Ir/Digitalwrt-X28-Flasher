@@ -35,6 +35,24 @@ class DiagnosticsTests(unittest.TestCase):
         self.assertEqual([port["port"] for port in result["ports"]], ["COM6", "COM11"])
         self.assertNotIn("PRIVATE", str(result))
 
+    def test_com_renumbering_across_disconnect_is_recorded(self):
+        states = [[{"port": "COM1", "vid": "0E8D", "pid": "2000"}], [],
+                  [{"port": "COM12", "vid": "0E8D", "pid": "2001"}]]
+        monitor = du_diagnostics.PortMonitor(scan=lambda: states.pop(0))
+        for clock in (100, 101, 102):
+            monitor.sample_once(clock=clock)
+        event = monitor.status()["events"][-1]
+        self.assertEqual((event["kind"], event["previous_port"], event["ports"][0]["port"]),
+                         ("possible-renumber", "COM1", "COM12"))
+
+    def test_com_change_after_long_gap_is_not_misattributed(self):
+        states = [[{"port": "COM8", "vid": "0E8D", "pid": "2000"}], [],
+                  [{"port": "COM11", "vid": "0E8D", "pid": "2000"}]]
+        monitor = du_diagnostics.PortMonitor(scan=lambda: states.pop(0))
+        for clock in (100, 101, 120):
+            monitor.sample_once(clock=clock)
+        self.assertEqual(monitor.status()["events"][-1]["kind"], "changed")
+
     def test_da_success_overrides_early_enumeration_error(self):
         result = du_diagnostics.classify(["USB enumeration: Operation not supported", "Successfully booted to Download Agent", "stage 2"])
         self.assertEqual(result["code"], "DA_REACHED")

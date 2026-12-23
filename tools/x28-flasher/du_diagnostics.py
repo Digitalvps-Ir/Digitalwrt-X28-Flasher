@@ -105,9 +105,12 @@ class PortMonitor:
         self.current = []
         self.started = None
         self.thread = None
+        self.last_single = None
+        self.last_single_at = 0
 
-    def sample_once(self, now=None):
+    def sample_once(self, now=None, clock=None):
         now = now or datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+        clock = time.monotonic() if clock is None else clock
         try:
             found = self.scan()
         except (OSError, ValueError):
@@ -117,7 +120,20 @@ class PortMonitor:
                 self.events.append({"at": now, "kind": "scan-error", "ports": []})
             elif found != self.current:
                 self.current = found
-                self.events.append({"at": now, "kind": "changed", "ports": found})
+                event = {"at": now, "kind": "changed", "ports": found}
+                # The COM number may change during one boot. This is only a
+                # possible transition, not proof that two ports are one board.
+                if (len(found) == 1 and self.last_single and
+                        found[0]["port"] != self.last_single["port"] and
+                        clock - self.last_single_at <= 15):
+                    event["kind"] = "possible-renumber"
+                    event["previous_port"] = self.last_single["port"]
+                self.events.append(event)
+            if found is not None:
+                if len(found) == 1:
+                    self.last_single, self.last_single_at = found[0], clock
+                elif len(found) > 1:
+                    self.last_single = None
             self.events = self.events[-512:]
 
     def start(self):
@@ -125,6 +141,7 @@ class PortMonitor:
             if self.active:
                 return
             self.active, self.events, self.current = True, [], []
+            self.last_single, self.last_single_at = None, 0
             self.started = time.monotonic()
             self.stop_event.clear()
         self.thread = threading.Thread(target=self._run, daemon=True)
