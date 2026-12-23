@@ -4,7 +4,7 @@
 
 # X28 Flasher
 
-The optional [X28 DU diagnostics edition](docs/DU-EDITION.md) adds read-only USB/COM triage for the DU recovery path.
+This `digitalwrt-du` branch builds **DigitalWRT X28 DU**, an independent Windows app based on X28 Flasher. Its [DU edition guide](docs/DU-EDITION.md) covers the live USB/COM watcher and the Windows package. The release badges and download links below refer to the original upstream project, not this edition.
 
 Back up and flash your **ZLT X28 5G modem (MediaTek MT6890 / T750)** from a desktop app.
 

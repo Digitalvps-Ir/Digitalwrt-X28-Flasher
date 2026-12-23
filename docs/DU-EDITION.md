@@ -8,6 +8,8 @@ Press **Watch for 3 minutes** before powering the modem to record COM appearance
 
 The diagnostic response excludes raw logs, serial numbers, MEID, IMEI and MAC addresses. It is available only through the app's authenticated localhost session. The underlying flasher's backup, identity, confirmation and read-back guards remain in place.
 
+On Windows, the launcher, installer identity, runtime state file and native log use the **DigitalWRT X28 DU** name. The runtime state is separate from upstream X28 Flasher, so both apps do not compete for the same `running.json` file. Recovery data under the upstream private directory is left intact.
+
 ## Verification
 
 From the repository root:

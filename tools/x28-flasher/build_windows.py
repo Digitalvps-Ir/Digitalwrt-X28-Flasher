@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import os
+import shutil
 import subprocess
 import urllib.request
 import zipfile
@@ -37,14 +38,17 @@ def main():
             (out / dest).write_bytes(sdk.read(src))
     csc = Path(os.environ['WINDIR']) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
     subprocess.run([str(csc), '/nologo', '/target:winexe', '/platform:x64',
-                    f'/win32icon:{HERE / "assets/AppIcon.ico"}', f'/out:{out / "X28 Flasher.exe"}', '/reference:System.Windows.Forms.dll',
+                    f'/win32icon:{HERE / "assets/AppIcon.ico"}', f'/out:{out / "DigitalWRT X28 DU.exe"}', '/reference:System.Windows.Forms.dll',
                     '/reference:System.Drawing.dll', '/reference:System.Net.Http.dll', '/reference:System.Web.Extensions.dll',
                     f'/reference:{out / "Microsoft.Web.WebView2.Core.dll"}',
                     f'/reference:{out / "Microsoft.Web.WebView2.WinForms.dll"}', str(HERE / 'native/windows.cs')], check=True)
     bootstrapper = args.dist.resolve() / 'MicrosoftEdgeWebview2Setup.exe'
     urllib.request.urlretrieve('https://go.microsoft.com/fwlink/p/?LinkId=2124703', bootstrapper)
     # The Evergreen bootstrapper updates independently; verify Microsoft's signature rather than pinning stale bytes.
-    subprocess.run(['powershell', '-NoProfile', '-NonInteractive', '-Command',
+    powershell = shutil.which('pwsh') or shutil.which('powershell')
+    if not powershell:
+        raise SystemExit('PowerShell is required to verify the WebView2 signature')
+    subprocess.run([powershell, '-NoProfile', '-NonInteractive', '-Command',
                     "$s = Get-AuthenticodeSignature -LiteralPath $env:X28_WEBVIEW2_SETUP; "
                     "if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { throw 'Invalid WebView2 installer signature' }"],
                    env={**os.environ, 'X28_WEBVIEW2_SETUP': str(bootstrapper)}, check=True)
@@ -53,7 +57,7 @@ def main():
     urllib.request.urlretrieve('https://github.com/daynix/UsbDk/releases/download/v1.00-22/UsbDk_1.0.22_x64.msi', usbdk)
     got = hashlib.sha256(usbdk.read_bytes()).hexdigest()
     assert got == '91f6f695e1e13c656024e6d3b55620bf08d8835ef05ee0496935ba6bb62466a5', f'UsbDk installer hash mismatch: {got}'
-    print(f'built {out / "X28 Flasher.exe"}')
+    print(f'built {out / "DigitalWRT X28 DU.exe"}')
 
 
 if __name__ == '__main__':

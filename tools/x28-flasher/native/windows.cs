@@ -23,7 +23,7 @@ sealed class FlasherWindow : Form
     readonly JavaScriptSerializer json = new JavaScriptSerializer();
     readonly Timer monitor = new Timer { Interval = 2000 };
     readonly bool selftest;
-    readonly string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "X28 Flasher");
+    readonly string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DigitalWRT X28 DU");
     readonly object logLock = new object();
     Process backend;
     Uri origin;
