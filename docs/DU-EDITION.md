@@ -1,6 +1,6 @@
-# X28 DU diagnostics edition
+# Digitalwrt X28 Flasher — DU edition
 
-This branch presents the application as **DigitalWRT X28 DU**, based on X28 Flasher, and adds a read-only **DU USB / COM diagnostics** card to the home screen. It addresses failure modes observed while recovering a ZLT X28 DU unit on Windows: COM numbers changing across power cycles, `USB enumeration ... Operation not supported`, a short preloader window, and a later NAND transfer error despite a successful DA handshake.
+This branch presents the application as **Digitalwrt X28 Flasher**, based on X28 Flasher, and adds a read-only **DU USB / COM diagnostics** card to the home screen. It addresses failure modes observed while recovering a ZLT X28 DU unit on Windows: COM numbers changing across power cycles, `USB enumeration ... Operation not supported`, a short preloader window, and a later NAND transfer error despite a successful DA handshake.
 
 Press **Check now** before or after a connection attempt. The card reports MediaTek COM ports by current number and VID/PID, and classifies the most recent job as host USB backend, access denial, preloader timeout, DA reached, or interrupted transfer. It does not force a COM port, install a driver, reset the USB bus, power-cycle the modem, or write flash. A missing COM port in one snapshot does not prove that the modem never appeared.
 
@@ -8,7 +8,7 @@ Press **Watch for 3 minutes** before powering the modem to record COM appearance
 
 The diagnostic response excludes raw logs, serial numbers, MEID, IMEI and MAC addresses. It is available only through the app's authenticated localhost session. The underlying flasher's backup, identity, confirmation and read-back guards remain in place.
 
-On Windows, the launcher, installer identity, runtime state file and native log use the **DigitalWRT X28 DU** name. The runtime state is separate from upstream X28 Flasher, so both apps do not compete for the same `running.json` file. Recovery data under the upstream private directory is left intact.
+On Windows, the launcher, installer identity, runtime state file and native log use the **Digitalwrt X28 Flasher** name. The runtime state is separate from upstream X28 Flasher, so both apps do not compete for the same `running.json` file. Recovery data under the upstream private directory is left intact.
 
 ## Verification
 

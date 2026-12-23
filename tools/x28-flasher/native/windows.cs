@@ -17,13 +17,13 @@ using Microsoft.Web.WebView2.WinForms;
 sealed class FlasherWindow : Form
 {
     readonly WebView2 web = new WebView2();
-    readonly Label status = new Label { Text = "Starting DigitalWRT X28 DU…", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter };
+    readonly Label status = new Label { Text = "Starting Digitalwrt X28 Flasher…", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter };
     readonly HttpClient http = new HttpClient(new HttpClientHandler { UseProxy = false, UseCookies = false });
     readonly TaskCompletionSource<Uri> ready = new TaskCompletionSource<Uri>();
     readonly JavaScriptSerializer json = new JavaScriptSerializer();
     readonly Timer monitor = new Timer { Interval = 2000 };
     readonly bool selftest;
-    readonly string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DigitalWRT X28 DU");
+    readonly string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Digitalwrt X28 Flasher");
     readonly object logLock = new object();
     Process backend;
     Uri origin;
@@ -34,7 +34,7 @@ sealed class FlasherWindow : Form
     public FlasherWindow(bool test)
     {
         selftest = test;
-        Text = "DigitalWRT X28 DU";
+        Text = "Digitalwrt X28 Flasher";
         ClientSize = new Size(1280, 860);
         MinimumSize = new Size(800, 600);
         StartPosition = FormStartPosition.CenterScreen;
@@ -130,7 +130,7 @@ sealed class FlasherWindow : Form
         {
             ExitCode = 1;
             if (Directory.Exists(folder)) Log(error.ToString());
-            status.Text = "Could not start DigitalWRT X28 DU.\n" + error.Message;
+            status.Text = "Could not start Digitalwrt X28 Flasher.\n" + error.Message;
             if (selftest) Close();
         }
     }

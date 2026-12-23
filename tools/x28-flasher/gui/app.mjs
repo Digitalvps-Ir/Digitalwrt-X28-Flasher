@@ -685,7 +685,7 @@ document.addEventListener("click", async (e) => {
     } catch (er) {
       return alert(er.message);
     }
-    document.body.innerHTML = `<div style="padding:64px;text-align:center"><h2>X28 Flasher has stopped</h2><p class="lead" style="margin-top:8px">Open the app again to continue. You can close this tab.</p></div>`;
+    document.body.innerHTML = `<div style="padding:64px;text-align:center"><h2>Digitalwrt X28 Flasher has stopped</h2><p class="lead" style="margin-top:8px">Open the app again to continue. You can close this tab.</p></div>`;
     return;
   }
   if (a === "setup" || a === "libusb") {

@@ -692,7 +692,7 @@ def make_handler(app):
     return Handler
 
 
-RUN_FILE = Path.home() / (".digitalwrt-x28-du" if sys.platform == "win32" else ".x28-flasher") / "running.json"  # Keep the Windows DU app separate from upstream.
+RUN_FILE = Path.home() / (".digitalwrt-x28-flasher" if sys.platform == "win32" else ".x28-flasher") / "running.json"  # Keep the Windows DU app separate from upstream.
 
 
 def running_server():

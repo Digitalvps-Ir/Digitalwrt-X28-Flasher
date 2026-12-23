@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="docs/assets/logo.svg" alt="X28 Flasher" width="100">
+<img src="docs/assets/logo.svg" alt="Digitalwrt X28 Flasher" width="100">
 
-# X28 Flasher
+# Digitalwrt X28 Flasher
 
-This `digitalwrt-du` branch builds **DigitalWRT X28 DU**, an independent Windows app based on X28 Flasher. Its [DU edition guide](docs/DU-EDITION.md) covers the live USB/COM watcher and the Windows package. The release badges and download links below refer to the original upstream project, not this edition.
+This `digitalwrt-du` branch builds **Digitalwrt X28 Flasher**, an independent Windows app based on X28 Flasher. Its [DU edition guide](docs/DU-EDITION.md) covers the live USB/COM watcher and the Windows package. The release badges and download links below refer to the original upstream project, not this edition.
 
 Back up and flash your **ZLT X28 5G modem (MediaTek MT6890 / T750)** from a desktop app.
 

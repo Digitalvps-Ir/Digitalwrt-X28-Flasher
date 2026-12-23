@@ -38,7 +38,7 @@ def main():
             (out / dest).write_bytes(sdk.read(src))
     csc = Path(os.environ['WINDIR']) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
     subprocess.run([str(csc), '/nologo', '/target:winexe', '/platform:x64',
-                    f'/win32icon:{HERE / "assets/AppIcon.ico"}', f'/out:{out / "DigitalWRT X28 DU.exe"}', '/reference:System.Windows.Forms.dll',
+                    f'/win32icon:{HERE / "assets/AppIcon.ico"}', f'/out:{out / "Digitalwrt X28 Flasher.exe"}', '/reference:System.Windows.Forms.dll',
                     '/reference:System.Drawing.dll', '/reference:System.Net.Http.dll', '/reference:System.Web.Extensions.dll',
                     f'/reference:{out / "Microsoft.Web.WebView2.Core.dll"}',
                     f'/reference:{out / "Microsoft.Web.WebView2.WinForms.dll"}', str(HERE / 'native/windows.cs')], check=True)
@@ -57,7 +57,7 @@ def main():
     urllib.request.urlretrieve('https://github.com/daynix/UsbDk/releases/download/v1.00-22/UsbDk_1.0.22_x64.msi', usbdk)
     got = hashlib.sha256(usbdk.read_bytes()).hexdigest()
     assert got == '91f6f695e1e13c656024e6d3b55620bf08d8835ef05ee0496935ba6bb62466a5', f'UsbDk installer hash mismatch: {got}'
-    print(f'built {out / "DigitalWRT X28 DU.exe"}')
+    print(f'built {out / "Digitalwrt X28 Flasher.exe"}')
 
 
 if __name__ == '__main__':

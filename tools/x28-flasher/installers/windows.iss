@@ -1,15 +1,15 @@
 ; iscc /DSrc=<dist\x28-flasher> /DOut=<folder> /DVersion=<x.y.z> windows.iss
 [Setup]
 AppId={{46F28EC7-902C-4AD4-8E0C-D63A2A280D01}
-AppName=DigitalWRT X28 DU
+AppName=Digitalwrt X28 Flasher
 AppVersion={#Version}
-AppPublisher=DigitalWRT
+AppPublisher=Digitalwrt
 SetupIconFile=..\assets\AppIcon.ico
-UninstallDisplayIcon={app}\DigitalWRT X28 DU.exe
-DefaultDirName={autopf}\DigitalWRT X28 DU
-DefaultGroupName=DigitalWRT X28 DU
+UninstallDisplayIcon={app}\Digitalwrt X28 Flasher.exe
+DefaultDirName={autopf}\Digitalwrt X28 Flasher
+DefaultGroupName=Digitalwrt X28 Flasher
 OutputDir={#Out}
-OutputBaseFilename=DigitalWRT-X28-DU-windows-x64-setup
+OutputBaseFilename=Digitalwrt-X28-Flasher-windows-x64-setup
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 Compression=lzma2
@@ -22,8 +22,8 @@ Source: "{#Src}\..\MicrosoftEdgeWebview2Setup.exe"; Flags: dontcopy
 Source: "{#Src}\..\UsbDk.msi"; Flags: dontcopy
 
 [Icons]
-Name: "{group}\DigitalWRT X28 DU"; Filename: "{app}\DigitalWRT X28 DU.exe"
-Name: "{autodesktop}\DigitalWRT X28 DU"; Filename: "{app}\DigitalWRT X28 DU.exe"
+Name: "{group}\Digitalwrt X28 Flasher"; Filename: "{app}\Digitalwrt X28 Flasher.exe"
+Name: "{autodesktop}\Digitalwrt X28 Flasher"; Filename: "{app}\Digitalwrt X28 Flasher.exe"
 
 [Code]
 function WebView2Installed: Boolean;
