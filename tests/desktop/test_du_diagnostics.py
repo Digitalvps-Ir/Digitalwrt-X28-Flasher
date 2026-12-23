@@ -7,6 +7,14 @@ import du_diagnostics
 
 
 class DiagnosticsTests(unittest.TestCase):
+    def test_host_probe_is_cached_without_identifiers(self):
+        calls = []
+        probe = du_diagnostics.HostProbe(probe=lambda: calls.append(1) or {"usbdk": "installed", "libusb": "available"}, ttl=60)
+        first = probe.get()
+        first["usbdk"] = "tampered"
+        self.assertEqual(probe.get(), {"usbdk": "installed", "libusb": "available"})
+        self.assertEqual(len(calls), 1)
+
     def test_monitor_records_changes_without_identifiers(self):
         states = [[], [{"port": "COM8", "vid": "0E8D", "pid": "2000"}], []]
         monitor = du_diagnostics.PortMonitor(scan=lambda: states.pop(0), interval=0.1)

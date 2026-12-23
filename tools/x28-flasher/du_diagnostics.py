@@ -7,6 +7,7 @@ import sys
 import threading
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 
 MTK_VENDOR = 0x0E8D
 
@@ -53,10 +54,49 @@ def snapshot(lines=(), comports=None):
             "note": "Read-only snapshot. A transient preloader port may disappear before this scan; the USB session listener must already be running."}
 
 
+def host_snapshot():
+    """Check Windows USB prerequisites without opening a device or returning IDs."""
+    if sys.platform != "win32":
+        return {"usbdk": "not-applicable", "libusb": "not-applicable"}
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Services\UsbDk") as key:
+            usbdk = "disabled" if winreg.QueryValueEx(key, "Start")[0] == 4 else "installed"
+    except FileNotFoundError:
+        usbdk = "missing"
+    except OSError:
+        usbdk = "unknown"
+    try:
+        import mtkclient
+        import usb.backend.libusb1
+        bundled = Path(mtkclient.__file__).resolve().parent / "Windows" / "libusb-1.0.dll"
+        library = str(bundled) if bundled.is_file() else "libusb-1.0.dll"
+        libusb = "available" if usb.backend.libusb1.get_backend(find_library=lambda _: library) is not None else "missing"
+    except (ImportError, OSError):
+        libusb = "unknown"
+    return {"usbdk": usbdk, "libusb": libusb}
+
+
+class HostProbe:
+    """Cache the slower driver check while the COM watch is polled."""
+
+    def __init__(self, probe=host_snapshot, ttl=10):
+        self.probe, self.ttl = probe, ttl
+        self.value, self.checked = None, 0
+        self.lock = threading.Lock()
+
+    def get(self):
+        with self.lock:
+            if self.value is None or time.monotonic() - self.checked >= self.ttl:
+                self.value = self.probe()
+                self.checked = time.monotonic()
+            return dict(self.value)
+
+
 class PortMonitor:
     """Bounded, read-only COM transition recorder; no fixed port or device writes."""
 
-    def __init__(self, scan=ports_snapshot, interval=0.1, duration=180):
+    def __init__(self, scan=ports_snapshot, interval=0.1, duration=600):
         self.scan, self.interval, self.duration = scan, interval, duration
         self.lock = threading.Lock()
         self.stop_event = threading.Event()
@@ -78,7 +118,7 @@ class PortMonitor:
             elif found != self.current:
                 self.current = found
                 self.events.append({"at": now, "kind": "changed", "ports": found})
-            self.events = self.events[-128:]
+            self.events = self.events[-512:]
 
     def start(self):
         with self.lock:

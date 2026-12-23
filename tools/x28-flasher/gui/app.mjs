@@ -283,7 +283,7 @@ function setupPanel() {
     state.job && (state.job.kind === "setup" || state.job.kind === "libusb");
   if (ready && !show) return "";
   return `<div class="box" style="padding:18px;display:grid;gap:6px;max-width:760px"><b>Setup</b>
-    ${s.usbdk ? "" : row(false, 'USB driver (UsbDk) is not installed, so Windows cannot see the modem. Install <span class="mono">UsbDk_1.0.22_x64.msi</span> from github.com/daynix/UsbDk/releases (or re-run setup and accept the admin prompt), then power-cycle the modem.')}
+    ${s.usbdk ? "" : row(false, 'UsbDk is not installed. Some driver-bound USB modes may require it; check the USB diagnostics before changing drivers.')}
     ${
       st.frozen
         ? ""
@@ -295,14 +295,36 @@ function setupPanel() {
     ${row(st.loader.ok, st.loader.ok ? `Download agent: <span class="mono mut">${esc(st.loader.path)}</span>` : "Download agent file (DA_BR.bin): not found. It is not shipped with the tool.", btn("loader", st.loader.ok ? "Change…" : "Choose file…"))}
     ${show ? consoleHtml() : ""}</div>`;
 }
+function duPanel() {
+  const d = state.duDiagnostics, monitor = d?.monitor;
+  const duration = Math.round((monitor?.duration_seconds || 600) / 60);
+  const host = d?.host;
+  const hostText = host ? `UsbDk service: ${esc(host.usbdk)} · libusb DLL: ${esc(host.libusb)}` : "Check the USB host and COM ports";
+  const events = monitor?.events?.slice(-12).reverse() || [];
+  return `<div class="box" style="margin-bottom:18px;padding:20px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div><b>DU recovery diagnostics</b><p class="mut" style="margin:5px 0 0">Read-only USB host, changing COM ports and last connection stage.</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" data-act="du-diagnostics">Check now</button>
+        <button class="btn" data-act="du-monitor">${monitor?.active ? "Stop watch" : `Watch for ${duration} minutes`}</button>
+        ${d ? `<button class="btn" data-act="du-export">Export report</button>` : ""}
+      </div>
+    </div>
+    ${d ? `<div style="margin-top:15px">
+      <p class="mono">${hostText}</p>
+      <b>${esc(d.result.code)}</b><p class="mut">${esc(d.result.advice)}</p>
+      <p class="mono">${d.ports.length ? d.ports.map((p) => `${esc(p.port)} · 0E8D:${esc(p.pid)}`).join(" · ") : "No MediaTek COM port in this snapshot"}</p>
+      ${monitor?.active ? `<small class="mut">Watching every ${monitor.interval_ms} ms for up to ${duration} minutes · start the modem's normal power sequence when ready</small>` : ""}
+      ${events.length ? `<ol class="du-events">${events.map((e) => `<li><time>${esc(new Date(e.at).toLocaleTimeString())}</time> ${esc(e.kind)} · ${e.ports.length ? e.ports.map((p) => `${esc(p.port)} (${esc(p.pid)})`).join(", ") : "no MediaTek COM port"}</li>`).join("")}</ol>` : ""}
+      <small class="mut">${esc(d.note)}</small>
+    </div>` : ""}
+  </div>`;
+}
 function viewHome() {
   const i = state.st && state.st.info;
   return `${head("What do you want to do?", i ? "The board has been read. Back up before you change anything." : "Start with Connect device, then take a backup.")}
   ${setupPanel()}
-  <div class="box" style="margin-bottom:18px;padding:20px">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><b>DU USB / COM diagnostics</b><p class="mut" style="margin:5px 0 0">Read-only check for changing COM numbers, host driver errors and the last connection stage.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="du-diagnostics">Check now</button><button class="btn" data-act="du-monitor">${state.duDiagnostics?.monitor?.active ? "Stop watch" : "Watch for 3 minutes"}</button></div></div>
-    ${state.duDiagnostics ? `<div style="margin-top:15px"><b>${esc(state.duDiagnostics.result.code)}</b><p class="mut">${esc(state.duDiagnostics.result.advice)}</p><p class="mono">${state.duDiagnostics.ports.length ? state.duDiagnostics.ports.map((p) => `${esc(p.port)} · 0E8D:${esc(p.pid)}`).join(" · ") : "No MediaTek COM port in this snapshot"}</p>${state.duDiagnostics.monitor?.active ? `<small class="mut">Watching every ${state.duDiagnostics.monitor.interval_ms} ms · start the modem's normal power sequence when ready</small>` : ""}${state.duDiagnostics.monitor?.events?.length ? `<ol class="du-events">${state.duDiagnostics.monitor.events.slice(-8).reverse().map((e) => `<li><time>${esc(new Date(e.at).toLocaleTimeString())}</time> ${esc(e.kind)} · ${e.ports.length ? e.ports.map((p) => `${esc(p.port)} (${esc(p.pid)})`).join(", ") : "no MediaTek COM port"}</li>`).join("")}</ol>` : ""}<small class="mut">${esc(state.duDiagnostics.note)}</small></div>` : ""}
-  </div>
+  ${duPanel()}
   <div class="grid3">${MENU.map(([id, label, desc]) => {
     return `<button class="card ${id === "backup" ? "start" : ""}" data-go="${id}"><span style="color:var(--acc)">${svg(ICON[id], "currentColor", 24)}</span><b style="font-size:15px">${label}</b><span class="mut" style="font-size:12.5px;line-height:1.5">${desc}</span></button>`;
   }).join("")}</div>`;
@@ -656,6 +678,17 @@ document.addEventListener("click", async (e) => {
   if (a === "du-diagnostics") {
     try { state.duDiagnostics = await api("/api/du-diagnostics"); drawView(); }
     catch (er) { alert(er.message); }
+    return;
+  }
+  if (a === "du-export") {
+    if (!state.duDiagnostics) return;
+    const report = { schema: "digitalwrt-x28-du-diagnostics-v1", created_at: new Date().toISOString(), ...state.duDiagnostics };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `digitalwrt-x28-diagnostics-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     return;
   }
   if (a === "du-monitor") {

@@ -1,8 +1,7 @@
 """The browser front end of x28-flasher: a page on 127.0.0.1 that drives the same guarded tools as the wizard.
 
-Nothing here writes flash. Every device action is one of the existing tools run as a child process; its questions (including
-the typed confirmation phrase) reach the page as prompts and only the person at the page answers them. Frozen builds stay
-read-only because the tools themselves refuse (#272).
+The page does not directly write flash. Device actions use the existing guarded tools; their questions (including
+the typed confirmation phrase) reach the page as prompts and only the person at the page answers them.
 """
 import ctypes.util
 import glob
@@ -397,6 +396,7 @@ class App:
         self.lock = threading.Lock()
         import du_diagnostics
         self.du_monitor = du_diagnostics.PortMonitor()
+        self.du_host = du_diagnostics.HostProbe()
 
     def new_session(self, loader):
         fl = self.fl
@@ -585,7 +585,7 @@ def make_handler(app):
             if url.path == "/api/du-diagnostics":
                 import du_diagnostics
                 lines = app.current.lines if app.current else ()
-                return self.reply(200, {**du_diagnostics.snapshot(lines), "monitor": app.du_monitor.status()})
+                return self.reply(200, {**du_diagnostics.snapshot(lines), "host": app.du_host.get(), "monitor": app.du_monitor.status()})
             if url.path == "/api/boot":
                 import boot_ssh
                 try:
