@@ -30,7 +30,7 @@ export function renderReleaseView(state, isBusy) {
           : "";
   const opt = (v, title, text) =>
     `<label class="chk" style="border:1px solid var(--${src === v ? "acc" : "line"});border-radius:10px;padding:10px 14px"><input type="radio" name="bd-source" value="${v}" data-act="bd-source" ${src === v ? "checked" : ""}><span><b>${title}</b> · ${text}</span></label>`;
-  return `${head("Get an image", "Either download a release's signed image, or build one from the release's assembly bundle and your backup. Writes only under private/build; nothing touches the modem.")}
+  return `${head("Firmware image", "Either download a release's signed image, or build one from the release's assembly bundle and your backup. Writes only under private/build; nothing touches the modem.")}
   <div class="box" style="padding:18px;display:grid;gap:14px;max-width:760px">
     <div style="display:grid;gap:8px">
       ${opt("release", "Download the signed image", "the image GitHub built for that release, checked against the X28 signing key before it is kept. No Docker needed.")}

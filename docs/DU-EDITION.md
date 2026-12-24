@@ -2,6 +2,8 @@
 
 This branch presents the application as **Digitalwrt X28 Flasher**, based on X28 Flasher, and adds a read-only **DU USB / COM diagnostics** card to the home screen. It addresses failure modes observed while recovering a ZLT X28 DU unit on Windows: COM numbers changing across power cycles, `USB enumeration ... Operation not supported`, a short preloader window, and a later NAND transfer error despite a successful DA handshake.
 
+The desktop shell uses Digitalwrt branding across the header, navigation and recovery screens. **Overview** places device identification and USB diagnostics first; the other screens follow the backup, image, flash and verification workflow. The original project's credit and GPL notice are available under **About & credits** and in the package license.
+
 Press **Check now** before or after a connection attempt. The card reports MediaTek COM ports by current number and VID/PID, and classifies the most recent job as host USB backend, access denial, preloader timeout, DA reached, or interrupted transfer. It does not force a COM port, install a driver, reset the USB bus, power-cycle the modem, or write flash. A missing COM port in one snapshot does not prove that the modem never appeared.
 
 Press **Watch for 10 minutes** before powering the modem to record COM appearance, disappearance and port-number changes. The worker samples every 100 ms and keeps at most 512 transitions in memory. It stops automatically after ten minutes or when **Stop watch** is pressed. A port visible for less than one sampling interval can still be missed; the recovery connection itself is managed by the existing mtkclient listener.

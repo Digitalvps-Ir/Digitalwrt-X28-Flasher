@@ -19,8 +19,8 @@ cp "$here/assets/icon-512.png" "$root/usr/share/icons/hicolor/512x512/apps/x28-f
 cat > "$root/usr/share/applications/x28-flasher.desktop" <<D
 [Desktop Entry]
 Type=Application
-Name=X28 Flasher
-Comment=Back up and flash the ZLT X28 modem
+Name=Digitalwrt X28 Flasher
+Comment=Recover and flash the ZLT X28 DU modem
 Exec=/usr/bin/x28-flasher
 Icon=x28-flasher
 Categories=Utility;

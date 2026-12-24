@@ -1,4 +1,4 @@
-// The native window of X28 Flasher: starts the backend under Contents/Resources/backend and shows its page in a
+// The native window of Digitalwrt X28 Flasher: starts the backend under Contents/Resources/backend and shows its page in a
 // WKWebView, so there is no browser. Closing the window or quitting stops the backend; the page's Quit button does too.
 import Cocoa
 import WebKit
@@ -28,7 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate {
         web.setValue(false, forKey: "drawsBackground")
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 860), styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
-        window.title = "X28 Flasher"
+        window.title = "Digitalwrt X28 Flasher"
         window.contentView = web
         window.backgroundColor = NSColor(name: nil) { a in  // follows the system: the page's own --bg in dark and light
             a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(red: 0.051, green: 0.059, blue: 0.075, alpha: 1) : NSColor(red: 0.957, green: 0.965, blue: 0.976, alpha: 1)
@@ -121,7 +121,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate {
         let main = NSMenu()
         let appItem = NSMenuItem(); main.addItem(appItem)
         let appMenu = NSMenu(); appItem.submenu = appMenu
-        appMenu.addItem(withTitle: "Quit X28 Flasher", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "Quit Digitalwrt X28 Flasher", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let editItem = NSMenuItem(); main.addItem(editItem)
         let edit = NSMenu(title: "Edit"); editItem.submenu = edit
         edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")

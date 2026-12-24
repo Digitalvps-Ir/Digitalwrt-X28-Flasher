@@ -27,7 +27,7 @@ class Window:
         self.folder = Path(GLib.get_user_state_dir()) / 'x28-flasher'
         self.folder.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.log = (self.folder / 'native.log').open('a', encoding='utf-8', buffering=1)
-        self.window = Gtk.Window(title='X28 Flasher')
+        self.window = Gtk.Window(title='Digitalwrt X28 Flasher')
         self.window.set_icon_name('x28-flasher')
         self.window.set_default_size(1280, 860)
         self.window.set_position(Gtk.WindowPosition.CENTER)
@@ -40,7 +40,7 @@ class Window:
         self.web.connect('load-failed', self.load_failed)
         self.web.connect('web-process-terminated', lambda web, reason: self.fail('The UI engine stopped. See ' + self.log.name))
         self.window.add(self.web)
-        self.web.load_html('<title>X28 Flasher</title><p>Starting X28 Flasher…</p>', None)
+        self.web.load_html('<title>Digitalwrt X28 Flasher</title><p>Starting Digitalwrt X28 Flasher…</p>', None)
         self.window.show_all()
         GLib.timeout_add(1000, self.monitor)
         try:
@@ -162,7 +162,7 @@ class Window:
         job = (state or {}).get('job') or {}
         if not self.selftest and self.origin and (state is None or job.get('running')):
             dialog = Gtk.MessageDialog(transient_for=self.window, modal=True, message_type=Gtk.MessageType.WARNING,
-                                       buttons=Gtk.ButtonsType.YES_NO, text='Quit X28 Flasher?')
+                                       buttons=Gtk.ButtonsType.YES_NO, text='Quit Digitalwrt X28 Flasher?')
             dialog.format_secondary_text('Quitting stops the worker. An interrupted write cannot be undone. Quit anyway?')
             dialog.set_default_response(Gtk.ResponseType.NO)
             answer = dialog.run()
@@ -207,7 +207,7 @@ def main():
     ap.add_argument('--selftest', action='store_true')
     args = ap.parse_args()
     GLib.set_prgname('x28-flasher')
-    GLib.set_application_name('X28 Flasher')
+    GLib.set_application_name('Digitalwrt X28 Flasher')
     window = Window(args.selftest)
     if not window.closing:
         Gtk.main()

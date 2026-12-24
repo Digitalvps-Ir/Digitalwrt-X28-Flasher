@@ -13,7 +13,7 @@ export function renderFlashForm(state, isBusy) {
     saved = state.flSource === "backup";
   const blocked =
     !saved && !b.images.length
-      ? "No built/downloaded image yet. Get an image first, or choose a backup rootfs."
+      ? "No built/downloaded image yet. Prepare a firmware image first, or choose a backup rootfs."
       : "";
   return `<div class="box" style="padding:18px;display:grid;gap:14px;max-width:760px">
     <div><span class="lbl">Image source</span>

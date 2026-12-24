@@ -1,88 +1,44 @@
-<div align="center">
-
-<img src="docs/assets/logo.svg" alt="Digitalwrt X28 Flasher" width="100">
-
 # Digitalwrt X28 Flasher
 
-This `digitalwrt-du` branch builds **Digitalwrt X28 Flasher**, an independent Windows app based on X28 Flasher. Its [DU edition guide](docs/DU-EDITION.md) covers the live USB/COM watcher and the Windows package. The release badges and download links below refer to the original upstream project, not this edition.
+Digitalwrt X28 Flasher is a dedicated recovery application for the **ZLT X28 DU**. Its Windows desktop interface guides device identification, backup, firmware preparation, guarded flashing, boot slot management, NAND verification and serial console capture.
 
-Back up and flash your **ZLT X28 5G modem (MediaTek MT6890 / T750)** from a desktop app.
+The DU connection path starts listening before asking you to connect modem power. It discovers MediaTek devices by USB VID/PID on each search rather than a saved COM number. The diagnostics panel records COM appearance and possible renumbering, host USB prerequisites and the last connection stage. A 10 ms polling interval is an interval between searches, not a guarantee of handshake completion.
 
-[Download](https://github.com/mralinp/x28-flasher/releases) · [Quick start](#quick-start) · [Full guide](docs/USAGE.md) · [Contribute](CONTRIBUTING.md)
+## Get started
 
-[![Latest release](https://img.shields.io/github/v/release/mralinp/x28-flasher?include_prereleases&sort=semver&label=latest%20release)](https://github.com/mralinp/x28-flasher/releases)
-[![Downloads](https://img.shields.io/github/downloads/mralinp/x28-flasher/total)](https://github.com/mralinp/x28-flasher/releases)
-[![Supported systems: macOS, Linux and Windows](https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey)](#install)
-[![CI](https://github.com/mralinp/x28-flasher/actions/workflows/ci.yml/badge.svg)](https://github.com/mralinp/x28-flasher/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/mralinp/x28-flasher/actions/workflows/codeql.yml/badge.svg)](https://github.com/mralinp/x28-flasher/actions/workflows/codeql.yml)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/mralinp/x28-flasher/badge)](https://scorecard.dev/viewer/?uri=github.com/mralinp/x28-flasher)
+1. Extract the Windows portable ZIP to a folder on your computer.
+2. Run **Digitalwrt X28 Flasher.exe** from that folder. Keep its `_internal` directory beside the executable.
+3. Connect the modem's USB data cable directly to the computer, with modem power off. Open **Overview** and choose **Identify device**.
+4. Follow the on-screen power sequence. The app displays **USB listener ready — power on now** only after its listener starts.
+5. Inspect the identified hardware and take a backup before a write when the device can be read.
 
-</div>
+The [DU edition guide](docs/DU-EDITION.md) explains the USB/COM diagnostics, polling profiles, limitations and validation. The [full usage guide](docs/USAGE.md) documents the underlying recovery workflow. Use only a verified image and backup belonging to the intended physical unit.
 
-Security issues should be reported through [private vulnerability reporting](https://github.com/mralinp/x28-flasher/security/advisories/new). See [SECURITY.md](SECURITY.md) for the disclosure policy.
+## Application map
 
-<a id="warning"></a>
-> [!WARNING]
-> Flashing can leave your modem unable to boot. **Make a verified backup and keep a second copy on another disk before writing.**
-> Keep power and USB connected until the operation finishes. Stop or closing the app cannot undo a write.
-> A UART adapter is recommended for diagnosing boot problems. Not affiliated with ZLT, Tozed, MediaTek or Quectel.
+| Screen | Purpose |
+| --- | --- |
+| Overview | Device status, USB/COM diagnostics and workflow entry points |
+| Device backup | Read and verify partitions without writing to the modem |
+| Stock SSH access | Prepare guarded SSH access to the stock image in slot B |
+| Firmware image | Download a signed image or build one from this unit's backup |
+| Install OpenWrt | Write the selected slot with confirmation and read-back checks |
+| Boot slots | Choose the next boot slot on a running, reachable modem |
+| NAND verification | Read a partition and compare it with a saved backup |
+| Serial console | Capture UART output for recovery evidence |
 
-![X28 Flasher](docs/screenshot.png)
+## Development and verification
 
-## Install
+The desktop frontend is in `tools/x28-flasher/gui/`, the local API in `tools/x28-flasher/gui.py`, and the DU USB diagnostics in `tools/x28-flasher/du_diagnostics.py`. The recovery connection uses the pinned mtkclient build with the DU polling adapter in `tools/recovery/du_fast_handshake.py`. The Windows launcher is in `tools/x28-flasher/native/windows.cs`.
 
-Download the package for your computer from **[Releases](https://github.com/mralinp/x28-flasher/releases)**.
-Each supported platform has its own desktop window.
+```bash
+python3 -m unittest tests.desktop.test_du_diagnostics tests.desktop.test_du_handshake tests.desktop.test_gui
+node --test tests/frontend/*.test.mjs
+node --check tools/x28-flasher/gui/app.mjs
+```
 
-| Your computer | Download | Install and open |
-|---|---|---|
-| Windows 10 (1809+) / 11, x64 | `X28-Flasher-windows-x64-setup.exe` | Run setup, then open **X28 Flasher** from Start. |
-| macOS, Apple silicon | `X28-Flasher-macos-arm64.dmg` | Drag the app to Applications. If blocked, use **System Settings → Privacy & Security → Open Anyway**. |
-| Linux x86_64, Debian/Ubuntu-compatible | `X28-Flasher-linux-x86_64.deb` | Run `sudo apt install ./X28-Flasher-linux-x86_64.deb`, then open **X28 Flasher** from the menu. |
-| Arch Linux, x86_64 | `X28-Flasher-archlinux-x86_64.pkg.tar.zst` | Install the dependencies with `sudo pacman -S --needed gtk3 hicolor-icon-theme libusb openssh python python-gobject webkit2gtk-4.1`, then run `sudo pacman -U ./X28-Flasher-archlinux-x86_64.pkg.tar.zst`. |
+These tests exercise local behavior and synthetic device transitions. Hardware acceptance requires an actual ZLT X28 DU, stable power and a known data cable.
 
-No cloning, pip setup or separate download agent is needed. The modem tools and `DA_BR.bin` are bundled.
+## Credits and license
 
-- **macOS:** the bundle is ad-hoc signed, not Apple-notarized, so Gatekeeper may require **Open Anyway**. A “damaged” message is a separate issue—see [troubleshooting](docs/USAGE.md#troubleshooting).
-- **Windows:** setup installs WebView2 if missing (internet required). The modem's download interface may also need a compatible WinUSB driver.
-- **Linux:** The Debian package declares GTK/WebKitGTK 4.1 and OpenSSH dependencies. The Arch package declares GTK3, WebKitGTK 4.1, PyGObject, libusb and OpenSSH; both include the native desktop launcher.
-- **Docker is only needed** for **Build from my backup** and **Root access**. Downloading and flashing a signed image needs no Docker.
-- **Boot order** needs root SSH access to the running modem and an OpenSSH client on your computer. See the [full guide](docs/USAGE.md#boot-order).
-
-## Quick start
-
-You need the X28, its power supply, a USB data cable, and enough disk space for a full backup.
-
-1. **Connect device.** Connect USB and follow the app's power-off/wait/power-on prompts. The device panel shows the stored boot slot.
-2. **Backup.** Choose a writable folder (for example, under Documents), let verification finish, then copy the backup to another disk. Keep this unit's backup for recovery.
-3. **Get an image.** Download a signed firmware image. Stable releases are shown by default; tick **Include beta releases** if you want pre-releases too.
-4. **Choose the image and write slot.** In **Flash OpenWrt**, select **Built / downloaded image** or **Rootfs from a verified backup**, then choose target **A or B**. For a backup source, select saved `rootfs_a` or `rootfs_b` independently of the target. Writing **does not change boot order**.
-5. **Flash or restore.** For a built/downloaded image, rehearsal is optional; turn **Rehearsal off for the real write**. A backup source directly restores the saved rootfs. Accept the checklist, type the exact phrase requested, and wait for read-back verification.
-6. **Boot the modem.** Disconnect the USB session, then power-cycle when ready. If you wrote the other slot, you must change **Boot order** separately using root SSH access.
-
-**Going back to vendor firmware?** Choose this unit's original vendor backup as the rootfs source. This restores only the selected rootfs and its saved settings—not the whole device. See [backup restore](docs/USAGE.md#restore-a-backup-rootfs).
-
-**Root access is optional**, not a prerequisite for a USB flash. If you need SSH on stock firmware to change boot order, prepare it before flashing; see the [manual](docs/USAGE.md#root-access).
-
-If a step fails, keep the run folder and logs. **Do not blindly retry a write, switch slots or reboot after a stopped write.**
-Use the [full guide and recovery references](docs/USAGE.md#troubleshooting).
-
-## Help and contribute
-
-- [Full usage guide](docs/USAGE.md): each action, boot order, logs and troubleshooting.
-- [Contributing guide](CONTRIBUTING.md): source setup, tests, builds and pull requests.
-- [Report a problem](https://github.com/mralinp/x28-flasher/issues): include the app version, OS, failed step and error; redact device identifiers and secrets.
-- [Firmware project](https://github.com/mralinp/zlt-x28-openwrt): OpenWrt images and recovery research.
-
-## Support
-
-Made with ❤️ by mralinp. Stars and contributions are welcome.
-Donations on any EVM chain: `0x6743d8fe71f18b3101f3086e8d9f8d272d0f7618`.
-
-<img src="docs/support-qr.svg" alt="Donation address QR code" width="100">
-
-## License
-
-See [LICENSE](LICENSE). Bundled third-party components retain their own license terms.
-
-Native-image hotfix: preserve regular `/lib/upgrade/keep.d/` backup lists during staging and management integration; enable `x28-telephony` at boot when its init script is installed. Upgrade hooks remain restricted to the reviewed implementations.
+Digitalwrt X28 Flasher is based on [X28 Flasher](https://github.com/mralinp/x28-flasher) by mralinp. The original project and this derivative are distributed under the GPL-3.0 license in [LICENSE](LICENSE). The application keeps this attribution in **About & credits** and includes the license in the portable package. The [OpenWrt firmware research](https://github.com/mralinp/zlt-x28-openwrt) is a separate upstream project.

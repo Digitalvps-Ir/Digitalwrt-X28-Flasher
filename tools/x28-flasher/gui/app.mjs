@@ -20,37 +20,37 @@ const svg = (d, c = "currentColor", n = 18) =>
 const MENU = [
   [
     "backup",
-    "Backup",
+    "Device backup",
     "Save every partition on the board to this computer. Do this first.",
   ],
   [
     "access",
-    "Root access",
+    "Stock SSH access",
     "Root SSH (key only, port 22) on the stock firmware in slot B, with the key you choose or a new one. Builds from a slot B image, rehearses, then writes.",
   ],
   [
     "build",
-    "Get an image",
+    "Firmware image",
     "Downloads a release's signed image, or builds one from the release's assembly bundle and your backup.",
   ],
   [
     "flash",
-    "Flash OpenWrt",
+    "Install OpenWrt",
     "Write a built/downloaded image or restore a backup rootfs to either slot. Boot order stays unchanged.",
   ],
   [
     "boot",
-    "Boot order",
+    "Boot slots",
     "Choose which slot the modem boots: A (OpenWrt) or B (vendor firmware). Over SSH on the running modem.",
   ],
   [
     "read",
-    "Read & verify",
+    "NAND verification",
     "Read one partition from the board and compare it with your backup. Writes nothing.",
   ],
   [
     "uart",
-    "UART monitor",
+    "Serial console",
     "Capture the serial console to a log. A flash needs it unless you have no adapter.",
   ],
 ];
@@ -138,7 +138,7 @@ function drawSide() {
   let h;
   if (i) {
     const tc = i.target_config || {};
-    h = `<div style="display:flex;align-items:center;gap:10px"><span class="dot" style="background:var(--ok)"></span><b style="font-size:15px">Device read</b></div>
+    h = `<div style="display:flex;align-items:center;gap:10px"><span class="dot" style="background:var(--ok)"></span><b style="font-size:15px">X28 DU identified</b></div>
     <dl>
       <dt class="mut">Hardware ID</dt><dd class="mono">${i.hwcode != null ? "0x" + Number(i.hwcode).toString(16) : "?"}</dd>
       <dt class="mut">MEID</dt><dd class="mono" style="font-size:11.5px">${esc(i.meid || "?")}</dd>
@@ -153,12 +153,12 @@ function drawSide() {
     ${sessionNote()}
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="connect" ${busy() ? "disabled" : ""}>Read again</button>${state.st.session ? `<button class="btn" data-act="disconnect" ${busy() ? "disabled" : ""}>Disconnect</button>` : ""}</div>`;
   } else {
-    h = `<div style="display:flex;align-items:center;gap:10px"><span class="dot" style="background:var(--dim)"></span><b style="font-size:15px">No device read yet</b></div>
+    h = `<div style="display:flex;align-items:center;gap:10px"><span class="dot" style="background:var(--dim)"></span><b style="font-size:15px">Awaiting X28 DU</b></div>
     <p class="mut">Connect reads the hardware ID, MEID, flash and the partitions on the board.</p>
-    <button class="primary" data-act="connect" ${busy() ? "disabled" : ""} style="height:42px">Connect device</button>`;
+    <button class="primary" data-act="connect" ${busy() ? "disabled" : ""} style="height:42px">Identify device</button>`;
   }
   $("#device").innerHTML = h;
-  $("#nav").innerHTML = [["home", "Home"], ...MENU.map((m) => [m[0], m[1]])]
+  $("#nav").innerHTML = [["home", "Overview"], ...MENU.map((m) => [m[0], m[1]])]
     .map(
       ([id, label]) =>
         `<button class="mi ${state.screen === id ? "on" : ""}" data-go="${id}">${svg(ICON[id])}${label}</button>`,
@@ -326,7 +326,7 @@ function duPanel() {
 }
 function viewHome() {
   const i = state.st && state.st.info;
-  return `${head("What do you want to do?", i ? "The board has been read. Back up before you change anything." : "Start with Connect device, then take a backup.")}
+  return `${head("X28 DU recovery workspace", i ? "Device identified. Verify its backup and choose the next recovery step." : "Identify the modem, inspect the USB path, then choose a recovery step.")}
   ${setupPanel()}
   ${duPanel()}
   <div class="grid3">${MENU.map(([id, label, desc]) => {
@@ -438,7 +438,7 @@ function viewBackup() {
     i = st.info,
     rows = (i && i.table) || [];
   if (state.pw) return powerWizard();
-  return `${head("Backup", "Reads every partition twice and keeps it only if both reads agree. Nothing is written to the board. The same folder resumes an unfinished backup.")}
+  return `${head("Device backup", "Reads every partition twice and keeps it only if both reads agree. Nothing is written to the board. The same folder resumes an unfinished backup.")}
   <div class="box" style="padding:18px;display:grid;gap:14px;max-width:760px">
     <label class="f"><span class="lbl">Save the backup in</span><span style="display:flex;gap:8px"><input type="text" id="bk-out" value="${esc(st.backup_out)}"><button type="button" class="btn" data-act="browse" data-target="bk-out" data-kind="folder" style="flex:none;height:40px">Browse…</button></span></label>
     ${
@@ -476,7 +476,7 @@ function viewRead() {
   const st = state.st,
     b = st.build,
     table = (st.info && st.info.table) || [];
-  return `${head("Read & verify", "Reads one partition from the modem, keeps a copy, and can compare it with your backup. Writes nothing.")}
+  return `${head("NAND verification", "Reads one partition from the modem, keeps a copy, and can compare it with your backup. Writes nothing.")}
   <div class="box" style="padding:18px;display:grid;gap:14px;max-width:760px">
     ${
       table.length
@@ -525,7 +525,7 @@ function viewBoot() {
     on = sel === "b",
     ready = b.info && !b.working,
     changed = ready && sel !== b.info.boot;
-  return `${head("Boot order", "Which slot the modem boots at its next power-up: A is the OpenWrt image, B is the vendor firmware. Needs the modem running and reachable over SSH; the USB connection is not used.")}
+  return `${head("Boot slots", "Which slot the modem boots at its next power-up: A is the OpenWrt image, B is the vendor firmware. Needs the modem running and reachable over SSH; the USB connection is not used.")}
   <div class="box" style="padding:18px;display:grid;gap:16px;max-width:760px">
     <label class="f"><span class="lbl">Modem address (empty: try 192.168.70.1, then the vendor's 192.168.0.1)</span><input type="text" id="boot-addr" value="${esc(addr())}" placeholder="192.168.70.1 or 192.168.1.1:22"></label>
     <label class="f"><span class="lbl">Root password (only if the modem has one and no key is installed; not saved)</span><input type="password" id="boot-pw" value="${esc(b.pw || "")}" autocomplete="off"></label>
@@ -565,7 +565,7 @@ function viewBuild() {
 const WRITES = ["flash", "access"];
 const RISK = {
   flash: [
-    "Flash OpenWrt",
+    "Install OpenWrt",
     "Choose a built/downloaded image or a verified backup rootfs, then write the selected slot.",
     [
       "I have a finished, verified backup of this unit (if not, cancel and take one first with Backup)",
@@ -577,7 +577,7 @@ const RISK = {
     ],
   ],
   access: [
-    "Root access",
+    "Stock SSH access",
     "Reads a fresh snapshot of slot B from the modem (about 130 MiB), builds a key-only SSH image from it, rehearses, then writes it. Only the overlay tail of rootfs_b changes.",
     [
       "The modem is idle and stays on stable power; the snapshot is read just before the write",
@@ -620,7 +620,7 @@ function viewUart() {
     u = st.uart && st.uart.running ? st.uart : null;
   state.uartTimer = setInterval(pollUart, 1000);
   pollUart();
-  return `${head("UART monitor", "Captures the serial console to a log file. The guarded tools refuse a log that was not updated in the last minute.")}
+  return `${head("Serial console", "Captures the serial console to a log file. The guarded tools refuse a log that was not updated in the last minute.")}
   <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
     <label class="f" style="min-width:260px"><span class="lbl">Adapter</span><select id="u-port" ${u ? "disabled" : ""}>${st.ports.length ? st.ports.map((p) => `<option value="${esc(p.device)}" ${u && u.port === p.device ? "selected" : ""}>${esc(p.device)} ${esc(p.desc)}</option>`).join("") : "<option value=''>No adapter found</option>"}</select></label>
     <label class="f"><span class="lbl">Baud</span><select id="u-baud" ${u ? "disabled" : ""}><option value="921600">921600 (X28 console)</option><option value="115200">115200</option><option value="0">Auto-detect</option></select></label>
@@ -651,7 +651,7 @@ async function pollUart() {
 function viewWizard() {
   return state.pw
     ? powerWizard()
-    : `${head("Connect device", "")}${state.job ? consoleHtml() : ""}<div><button class="btn" data-go="home">Back</button></div>`;
+    : `${head("Identify X28 DU", "")}${state.job ? consoleHtml() : ""}<div><button class="btn" data-go="home">Back</button></div>`;
 }
 
 function drawView() {
@@ -747,6 +747,15 @@ document.addEventListener("click", async (e) => {
     document.body.innerHTML = `<div style="padding:64px;text-align:center"><h2>Digitalwrt X28 Flasher has stopped</h2><p class="lead" style="margin-top:8px">Open the app again to continue. You can close this tab.</p></div>`;
     return;
   }
+  if (a === "about") {
+    $("#about-ver").textContent = state.st?.version || "—";
+    $("#about").showModal();
+    return;
+  }
+  if (a === "about-close") {
+    $("#about").close();
+    return;
+  }
   if (a === "setup" || a === "libusb") {
     state.job = null;
     if (await start(a)) drawView();
@@ -815,24 +824,6 @@ document.addEventListener("click", async (e) => {
     }
     await refresh();
     return drawView();
-  }
-  if (a === "copy-donate") {
-    const addr = $("#donate").textContent;
-    try {
-      await navigator.clipboard.writeText(addr);
-      t.textContent = "Copied";
-    } catch (er) {
-      const r = document.createRange();
-      r.selectNodeContents($("#donate"));
-      const sel = getSelection();
-      sel.removeAllRanges();
-      sel.addRange(r);
-      t.textContent = "Selected: press copy";
-    }
-    setTimeout(() => {
-      t.textContent = "Copy address";
-    }, 2000);
-    return;
   }
   if (a === "boot-reload") {
     try {

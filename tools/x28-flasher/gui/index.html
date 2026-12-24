@@ -4,107 +4,45 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Digitalwrt X28 Flasher</title>
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 256 256%22%3E%3Crect width=%22256%22 height=%22256%22 rx=%2256%22 fill=%22%230F1B2D%22/%3E%3Cg transform=%22translate(25.6 25.6) scale(0.8)%22%3E%3Cpath fill=%22%23E6EDF3%22 d=%22M159.82 195.18L182.45 217.8A25 25 0 0 0 217.8 182.45L195.18 159.82A25 25 0 0 0 159.82 195.18ZM60.82 159.82L38.2 182.45A25 25 0 0 0 73.55 217.8L96.18 195.18A25 25 0 0 0 60.82 159.82ZM96.18 60.82L73.55 38.2A25 25 0 0 0 38.2 73.55L60.82 96.18A25 25 0 0 0 96.18 60.82ZM195.18 96.18L217.8 73.55A25 25 0 0 0 182.45 38.2L159.82 60.82A25 25 0 0 0 195.18 96.18Z%22/%3E%3Cpath fill=%22%232DD4BF%22 d=%22M124.61 101.39Q128 98 131.39 101.39L154.61 124.61Q158 128 154.61 131.39L131.39 154.61Q128 158 124.61 154.61L101.39 131.39Q98 128 101.39 124.61Z%22/%3E%3C/g%3E%3C/svg%3E"
-    />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230d1724'/%3E%3Cpath d='M16 21h13l6 11-6 11H16l-6-11zm32 0H35l-6 11 6 11h13l6-11z' fill='none' stroke='%2348dbc3' stroke-width='3'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
     <div class="app">
-      <header>
-        <svg
-          width="26"
-          height="26"
-          aria-hidden="true"
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 256 256"
-        >
-          <rect width="256" height="256" rx="56" fill="#0F1B2D" />
-          <g transform="translate(25.6 25.6) scale(0.8)">
-            <path
-              fill="#E6EDF3"
-              d="M159.82 195.18L182.45 217.8A25 25 0 0 0 217.8 182.45L195.18 159.82A25 25 0 0 0 159.82 195.18ZM60.82 159.82L38.2 182.45A25 25 0 0 0 73.55 217.8L96.18 195.18A25 25 0 0 0 60.82 159.82ZM96.18 60.82L73.55 38.2A25 25 0 0 0 38.2 73.55L60.82 96.18A25 25 0 0 0 96.18 60.82ZM195.18 96.18L217.8 73.55A25 25 0 0 0 182.45 38.2L159.82 60.82A25 25 0 0 0 195.18 96.18Z"
-            />
-            <path
-              fill="#2DD4BF"
-              d="M124.61 101.39Q128 98 131.39 101.39L154.61 124.61Q158 128 154.61 131.39L131.39 154.61Q128 158 124.61 154.61L101.39 131.39Q98 128 101.39 124.61Z"
-            />
-          </g>
-        </svg>
-        <b style="font-size: 14px">Digitalwrt X28 Flasher</b
-        ><span class="mut" id="ver" style="font-size: 12px"></span
-        ><span class="mut" style="font-size: 12px"
-          >Based on X28 Flasher · MediaTek DA</span
-        >
-        <span style="flex: 1"></span
-        ><button class="btn" data-act="quit" title="Stop the background app">
-          Quit
-        </button>
+      <header class="topbar">
+        <div class="brand-mark" aria-hidden="true"><span></span><span></span></div>
+        <div class="brand-copy">
+          <span class="brand-kicker">DIGITALWRT / DEVICE RECOVERY</span>
+          <strong>Digitalwrt X28 Flasher</strong>
+        </div>
+        <span class="version" id="ver"></span>
+        <span class="topbar-spacer"></span>
+        <span class="topbar-device"><span class="dot"></span>DU EDITION</span>
+        <button class="btn topbar-quit" data-act="quit" title="Stop the background app">Quit</button>
       </header>
       <div class="body">
         <aside>
-          <section
-            id="device"
-            style="display: flex; flex-direction: column; gap: 14px"
-          ></section>
-          <div style="height: 1px; background: var(--line)"></div>
-          <nav
-            id="nav"
-            aria-label="Tasks"
-            style="display: flex; flex-direction: column; gap: 2px"
-          ></nav>
-          <section
-            style="
-              margin-top: auto;
-              display: grid;
-              gap: 8px;
-              padding-top: 14px;
-              border-top: 1px solid var(--line);
-            "
-            aria-label="Support"
-          >
-            <span class="mut"
-              >Made with
-              <span style="color: var(--bad)" aria-label="love">&#9829;</span>
-              by mralinp</span
-            >
-            <span class="lbl">Support, any EVM chain</span>
-            <svg
-              style="
-                width: 132px;
-                height: 132px;
-                border-radius: 8px;
-                background: #fff;
-              "
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 33 33"
-              width="33"
-              height="33"
-              shape-rendering="crispEdges"
-              role="img"
-              aria-label="QR code of the support address"
-            >
-              <path fill="#fff" d="M0 0h33v33h-33z" />
-              <path
-                class="qrline"
-                stroke="#000"
-                d="M2 2.5h7m1 0h2m2 0h2m2 0h2m2 0h1m1 0h7m-29 1h1m5 0h1m1 0h4m1 0h2m3 0h2m2 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m1 0h2m2 0h2m1 0h1m2 0h1m3 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m2 0h1m2 0h2m2 0h3m3 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m1 0h2m1 0h2m1 0h1m1 0h1m2 0h2m1 0h1m1 0h3m1 0h1m-29 1h1m5 0h1m2 0h3m1 0h2m1 0h3m3 0h1m5 0h1m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-20 1h1m3 0h3m2 0h1m-19 1h1m2 0h8m1 0h1m2 0h1m1 0h3m1 0h1m2 0h1m1 0h3m-29 1h2m1 0h1m3 0h2m3 0h1m2 0h2m2 0h1m3 0h5m-28 1h1m5 0h2m1 0h1m2 0h2m1 0h2m7 0h2m1 0h1m-28 1h1m2 0h3m1 0h2m2 0h1m2 0h2m1 0h2m4 0h2m-25 1h2m1 0h1m2 0h1m4 0h1m2 0h2m3 0h1m1 0h2m5 0h1m-29 1h1m2 0h2m4 0h5m1 0h1m2 0h1m1 0h3m1 0h1m1 0h3m-28 1h2m2 0h2m1 0h1m1 0h2m2 0h3m2 0h1m1 0h3m1 0h1m1 0h2m-28 1h2m5 0h3m1 0h1m1 0h3m3 0h5m1 0h1m1 0h1m-29 1h1m1 0h6m4 0h5m1 0h1m2 0h1m3 0h1m1 0h2m-29 1h1m2 0h2m2 0h2m3 0h1m1 0h3m2 0h1m1 0h1m1 0h2m2 0h1m-28 1h4m1 0h2m3 0h2m1 0h7m1 0h1m2 0h1m3 0h1m-29 1h3m1 0h1m3 0h1m1 0h2m1 0h1m2 0h1m1 0h3m2 0h2m1 0h1m-27 1h2m2 0h3m1 0h1m2 0h2m2 0h3m1 0h10m-21 1h2m2 0h2m1 0h1m2 0h3m3 0h4m-28 1h7m1 0h1m2 0h1m2 0h2m1 0h1m1 0h2m1 0h1m1 0h1m1 0h2m-28 1h1m5 0h1m1 0h5m3 0h3m1 0h1m3 0h1m-25 1h1m1 0h3m1 0h1m1 0h2m3 0h2m3 0h7m2 0h1m-28 1h1m1 0h3m1 0h1m1 0h1m3 0h1m1 0h2m1 0h1m3 0h1m3 0h1m2 0h1m-29 1h1m1 0h3m1 0h1m2 0h3m1 0h1m1 0h2m1 0h2m1 0h1m1 0h3m1 0h2m-29 1h1m5 0h1m5 0h2m1 0h1m3 0h1m2 0h1m2 0h2m1 0h1m-29 1h7m1 0h3m1 0h2m1 0h1m4 0h3m1 0h1"
-              />
-            </svg>
-            <code
-              id="donate"
-              class="mono"
-              style="font-size: 11px; overflow-wrap: anywhere; user-select: all"
-              >0x6743d8fe71f18b3101f3086e8d9f8d272d0f7618</code
-            >
-            <button class="btn" data-act="copy-donate">Copy address</button>
+          <div class="sidebar-label">DEVICE SESSION</div>
+          <section id="device" class="device-card"></section>
+          <div class="sidebar-label">WORKFLOW</div>
+          <nav id="nav" aria-label="Recovery tasks"></nav>
+          <section class="sidebar-foot" aria-label="Application information">
+            <span class="sidebar-edition">DIGITALWRT · DU EDITION</span>
+            <p>Local recovery workspace for the ZLT X28 DU</p>
+            <button type="button" class="btn" data-act="about">About &amp; credits</button>
           </section>
         </aside>
         <main id="view"></main>
       </div>
     </div>
-
+    <dialog id="about" class="about-dialog" aria-labelledby="about-title">
+      <div class="about-mark" aria-hidden="true">DW</div>
+      <h2 id="about-title">Digitalwrt X28 Flasher</h2>
+      <p class="lead">Dedicated ZLT X28 DU recovery interface. USB discovery follows MediaTek device IDs, and the COM watcher tracks changing port numbers.</p>
+      <div class="about-meta"><span>Edition</span><strong>Digitalwrt DU</strong><span>Version</span><strong id="about-ver">—</strong><span>Runtime</span><strong>Local on this computer</strong></div>
+      <p class="about-credit">Built on the GPL-licensed <a href="https://github.com/mralinp/x28-flasher" target="_blank" rel="noopener noreferrer">X28 Flasher</a> by mralinp. Original project and license notices are preserved in the package.</p>
+      <button type="button" class="primary" data-act="about-close">Close</button>
+    </dialog>
     <script type="module" src="/app.mjs"></script>
   </body>
 </html>
