@@ -6,6 +6,7 @@ there, so the change is made from the running OS with the stock `dd-nand` helper
 zlt-x28-openwrt describes: only the two priority bytes change, last copy first, each read back before the next.
 """
 import os
+import re
 import stat
 import subprocess
 import sys
@@ -14,12 +15,14 @@ import time
 from pathlib import Path
 
 HOSTS = [("192.168.70.1", 22), ("192.168.0.1", 22), ("192.168.0.1", 2222)]  # where the unit answers when it runs slot A (OpenWrt) or B (vendor)
-REC = 2048 + 8  # A's four bytes, then B's four, in each block
+RECORD = 2048
+REC = RECORD + 8  # A's four bytes, then B's four, in each block
+MAGIC = bytes.fromhex('00414230ffffffff')
 PRIO = {"a": 0x0f, "b": 0x0e}  # the higher one boots; slot A boots with A=0f, B=0e
 BACKUPS = Path.home() / ".x28-flasher" / "misc-backups"
 FIND = """M=$(sed -n 's/^\\(mtd[0-9]*\\): [0-9a-f]* [0-9a-f]* "misc"$/\\1/p' /proc/mtd); [ -n "$M" ] || exit 3\n"""
-READ = FIND + """for k in 0 1 2 3; do dd if=/dev/${M}ro bs=1 skip=$((%d + 262144 * k)) count=8 2>/dev/null | hexdump -v -e '1/1 "%%02x"'; echo; done
-sed -n 's/.*bootslot=\\(.\\).*/slot \\1/p' /proc/cmdline""" % REC
+READ = FIND + """for k in 0 1 2 3; do dd if=/dev/${M}ro bs=1 skip=$((%d + 262144 * k)) count=16 2>/dev/null | hexdump -v -e '1/1 "%%02x"'; echo; done
+sed -n 's/.*bootslot=\\(.\\).*/slot \\1/p' /proc/cmdline""" % RECORD
 
 
 class BootError(Exception):
@@ -51,11 +54,14 @@ def ssh(target, cmd, stdin=None, timeout=60, pw=""):
 
 
 def parse(out):
-    """-> (running slot or None, the four 16-hex records "A prio,tries,success,flag + B ..."). The copies must agree."""
+    """-> (running slot or None, four A/B records). Require the vendor magic in every copy."""
     lines = out.strip().splitlines()
-    recs = [l.strip() for l in lines if len(l.strip()) == 16]
-    if len(recs) != 4:
+    full = [l.strip().lower() for l in lines if re.fullmatch(r'[0-9a-fA-F]{32}', l.strip())]
+    if len(full) != 4:
         raise BootError("the boot record could not be read")
+    if any(not item.startswith(MAGIC.hex()) for item in full):
+        raise BootError("the misc record has an unknown format; not changing anything")
+    recs = [item[16:] for item in full]
     if len(set(recs)) != 1:
         raise BootError("the four copies of the boot record differ: " + ", ".join(recs) + ". Not changing anything.")
     running = next((l.split()[1] for l in lines if l.startswith("slot ")), None)
@@ -115,7 +121,19 @@ def set_slot(slot, addr="", pw=""):
     r = ssh(via, FIND + "cat /dev/${M}ro", timeout=120, pw=pw)
     if r.returncode or len(r.stdout) != 0x100000:
         raise BootError("could not save a copy of the boot partition first; nothing was changed")
-    (BACKUPS / time.strftime("misc-%Y%m%d-%H%M%S.bin")).write_bytes(r.stdout)
+    if any(r.stdout[RECORD + 262144 * k:RECORD + 262144 * k + 16] != MAGIC + bytes.fromhex(cur['record']) for k in range(4)):
+        raise BootError("misc changed since the status check or has an unknown record; nothing was changed")
+    fd, name = tempfile.mkstemp(prefix=time.strftime("misc-%Y%m%d-%H%M%S-"), suffix=".bin", dir=BACKUPS)
+    saved = Path(name)
+    try:
+        with os.fdopen(fd, 'wb') as copy:
+            copy.write(r.stdout)
+            copy.flush()
+            os.fsync(copy.fileno())
+        saved.chmod(0o600)
+    except BaseException:
+        saved.unlink(missing_ok=True)
+        raise
     want = plan(cur["record"], slot)
     new = want.hex() + cur["record"][10:]
     for k in (3, 2, 1, 0):  # last copy first: copy 0, read first by the preloader, keeps saying the old slot if anything stops early

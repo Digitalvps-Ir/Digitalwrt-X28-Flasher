@@ -79,6 +79,7 @@ def load(backup, loader, candidate_dir):
     if any(digest(images[n]) != by_name[n]['sha256'] for n in images):  # the bytes verified_backup hashed, not a second read
         raise ValueError('backup image changed after verification')
     pins = session.unit_pins(images)
+    pins['chain'] = identity['chain']
     original = images['misc']
     candidate = misc_candidate(original)
     spec = unit_misc_spec(identity['rootfs_a'], pins, digest(candidate))

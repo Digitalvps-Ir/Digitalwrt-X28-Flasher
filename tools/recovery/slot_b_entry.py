@@ -41,13 +41,28 @@ def snapshot_names(backup):
     return names
 
 
+def unit_chain_pins(pins, by_name, selected):
+    """Use this unit's verified chain when a complete backup supplies it.
+
+    The quick five-partition snapshot cannot prove a different chain, so it
+    keeps the reference hashes and fails closed on a different unit.
+    """
+    if not selected:
+        pins['chain'] = session.chain_pins(by_name)
+        with Path(by_name['boot_a']['image']).open('rb') as image:
+            pins['boot_a_head'] = digest(image.read(slot_b.BOOT_A_HEAD))
+    return pins
+
+
 def load_inputs(backup, loader, mode, candidate_dir):
-    _, by_name = verified_backup(backup, loader, snapshot_names(backup))
+    selected = snapshot_names(backup)
+    _, by_name = verified_backup(backup, loader, selected)
     saved_chip = load_saved_chip(backup)
     images = {n: Path(by_name[n]['image']).read_bytes() for n in ('misc', 'rootfs_a', 'rootfs_b', 'boot_para')}
     if any(digest(images[n]) != by_name[n]['sha256'] for n in images):
         raise ValueError('backup image changed after verification')
     pins = session.unit_pins(images)
+    unit_chain_pins(pins, by_name, selected)
     original = images['rootfs_b'][session.ROOTFS_B_HEAD:]
     report = json.loads((candidate_dir / 'report.json').read_text())
     full = (candidate_dir / 'rootfs_b-access.bin').read_bytes()

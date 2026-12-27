@@ -165,7 +165,7 @@ class PlainPromptTests(unittest.TestCase):
         (home / "da").write_text("x")
         calls = []
         fl = types.SimpleNamespace(power_off_countdown=lambda: None, run_tool=lambda tool, argv: calls.append((tool, argv)) or 0)
-        ui = types.SimpleNamespace(select=lambda msg, choices: choices[0][1], text=lambda *a, **k: str(home / "da"))
+        ui = types.SimpleNamespace(select=lambda msg, choices: "new", text=lambda *a, **k: str(home / "da"))
         with mock.patch.object(wizard, "ask_path", return_value=str(home / "da")), __import__("contextlib").redirect_stdout(__import__("io").StringIO()):
             out = wizard.slot_b_snapshot(fl, ui, cfg)
         tool, argv = calls[0]
@@ -175,6 +175,18 @@ class PlainPromptTests(unittest.TestCase):
         fl.run_tool = lambda tool, argv: 1  # a snapshot that did not finish is not used
         with mock.patch.object(wizard, "ask_path", return_value=str(home / "da")), __import__("contextlib").redirect_stdout(__import__("io").StringIO()):
             self.assertIsNone(wizard.slot_b_snapshot(fl, ui, cfg))
+
+    def test_variant_root_access_offers_complete_backup_without_quick_snapshot_flag(self):
+        home = Path(tempfile.mkdtemp())
+        cfg = wizard.Config(home / "c.json")
+        calls = []
+        fl = types.SimpleNamespace(power_off_countdown=lambda: None, run_tool=lambda tool, argv: calls.append((tool, argv)) or 0)
+        ui = types.SimpleNamespace(select=lambda msg, choices: "full")
+        with mock.patch.object(wizard, "ask_path", return_value=str(home / "da")), __import__("contextlib").redirect_stdout(__import__("io").StringIO()):
+            out = wizard.slot_b_snapshot(fl, ui, cfg)
+        self.assertEqual(calls[0][0], "usb_backup.py")
+        self.assertNotIn("--only", calls[0][1])
+        self.assertEqual(cfg.get("backup"), out)
 
     def test_choose_key_makes_an_rsa_pair_when_there_is_none(self):
         home = Path(tempfile.mkdtemp())

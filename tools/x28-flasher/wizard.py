@@ -456,26 +456,40 @@ def b_runs(probe, mode):
 
 
 def slot_b_snapshot(fl, ui, cfg):
-    """A fresh read of the five partitions a slot B write is pinned to (about 130 MiB, each read twice), in place of a full backup.
-    The unit is not running while it is connected, so its overlay cannot change between this read and the write; the write tool
-    still compares the live partitions with it and stops on any difference. Returns the folder, or None."""
+    """Choose a complete unit-bound backup, or a quick snapshot for the reference boot chain only.
+    The write tool still compares the live partitions with the selected capture and stops on any difference."""
     import images
-    from common import PRIVATE, SLOT_B_SNAPSHOT, VENDOR_DA
+    from common import DEFAULT_BACKUP, PRIVATE, SLOT_B_SNAPSHOT, VENDOR_DA
     last = cfg.get("snapshot")
-    pick = ui.select("Slot B image to build from", [("Read slot B from the modem now (fresh, recommended)", "new")]
-                     + ([(f"Use the last snapshot: {Path(last).name}", "last")] if last and (Path(last) / "SNAPSHOT.json").is_file() else []))
+    pick = ui.select("Slot B image to build from", [
+        ("Take a complete backup now (required for a different boot chain)", "full"),
+        ("Use an existing complete verified backup", "existing"),
+        ("Quick five-partition snapshot (reference boot chain only)", "new"),
+    ] + ([(f"Use the last quick snapshot: {Path(last).name}", "last")] if last and (Path(last) / "SNAPSHOT.json").is_file() else []))
     if pick == "last":
         return last
+    if pick == "existing":
+        backup = ask_path(ui, cfg, "backup", "Complete verified backup folder of this unit", DEFAULT_BACKUP, True)
+        problem = backup_problem(backup, check_hash=True)
+        if (Path(backup) / "SNAPSHOT.json").exists():
+            problem = "a five-partition snapshot cannot identify a different boot chain; choose a complete backup"
+        if problem:
+            print("  " + bad(problem))
+            return None
+        return backup
     loader = ask_path(ui, cfg, "loader", "Vendor download agent file (DA_BR.bin)", VENDOR_DA, False)
-    out = PRIVATE / "snapshots" / f"slot-b-{images.stamp()}"
+    out = (PRIVATE / "backups" if pick == "full" else PRIVATE / "snapshots") / f"slot-b-{images.stamp()}"
     print("  " + paint("Read-only. Nothing is written to the router.", "dim"))
     fl.power_off_countdown()
-    code = fl.run_tool("usb_backup.py", ["--out", str(out), "--loader", loader, "--only", ",".join(SLOT_B_SNAPSHOT)])
+    argv = ["--out", str(out), "--loader", loader]
+    if pick == "new":
+        argv += ["--only", ",".join(SLOT_B_SNAPSHOT)]
+    code = fl.run_tool("usb_backup.py", argv)
     if code != 0:
-        print("  " + bad(f"The snapshot did not finish (exit {code}); nothing was changed."))
+        print("  " + bad(f"The backup did not finish (exit {code}); nothing was changed."))
         return None
-    cfg.set("snapshot", str(out))
-    print("  " + good(f"Snapshot saved in {out}"))
+    cfg.set("backup" if pick == "full" else "snapshot", str(out))
+    print("  " + good(f"Backup saved in {out}"))
     return str(out)
 
 

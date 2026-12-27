@@ -113,7 +113,7 @@ Disconnect the USB session and boot the modem normally before using it.
 2. Read the current state, choose **A or B**, then press **Change boot order** and accept the warning.
 3. The change applies at the next power-up. The app does not reboot the modem.
 
-The app saves a copy of `misc`, then changes the two priority bytes in each of its four boot-record copies, last copy first, checking each read-back.
+The app checks the format and agreement of all four `misc` records, saves the complete partition, and confirms it has not changed since the status check. It then changes the two priority bytes in each copy, last copy first, checking each read-back. This SSH path uses the running unit's own `misc` record, so it does not require the reference unit's boot-chain hash.
 The images already in A and B remain unchanged. If the modem has no SSH access, a USB flash alone does not provide this boot-order operation.
 
 ## Root access
@@ -121,7 +121,7 @@ The images already in A and B remain unchanged. If the modem has no SSH access, 
 Optional, for a supported fresh unit still using stock firmware in slot B. It is **not required for a USB firmware flash**.
 Use it after taking a full backup if you need key-only root SSH on stock firmware, for example to manage boot order.
 
-Start with a fresh snapshot of `proinfo`, `misc`, `rootfs_a`, `rootfs_b` and `boot_para` from this router. The app binds the snapshot to the router's chip identity, builds an SSH-enabled candidate with Docker, and requires a verified rehearsal before writing only slot B's overlay tail. The rehearsal itself rewrites the original bytes. **UART is optional**; without it you won't have a boot log if something goes wrong. Keep the snapshot for USB recovery.
+For a unit whose boot chain differs from the reference unit, choose **Take a complete backup now** or **Use an existing complete verified backup**. The app derives its guards and the readable boot-image prefix from that backup, checks matching A/B chain copies and kernel `4.19.205`, and binds the live chip identity. A quick five-partition snapshot is still available for the reference boot chain only. The app builds an SSH-enabled candidate from this unit's `rootfs_b` with Docker and requires a verified rehearsal before writing only slot B's overlay tail. The rehearsal itself rewrites the original bytes. **UART is optional**; without it you won't have a boot log if something goes wrong. Keep the backup for USB recovery.
 
 Choose an RSA public key from `~/.ssh`, or let the app create `~/.ssh/x28_rsa`. The stock server offers key-only SSH on ports 22 and 2222; Telnet is not offered. Keep the private key private and use Root Access on an isolated local link.
 Do not use this stock-overlay operation as a general replacement for flashing a new image.
@@ -143,11 +143,10 @@ Consult the firmware project's hardware/recovery documentation before wiring an 
 
 | Problem | What to check |
 |---|---|
-| macOS says the app is “damaged” | Download again from the official release and compare the DMG with its `SHA256SUMS-macos-arm64.txt`. Report the version if it persists; this can be a bundle/signature defect, not just a download problem. Do not disable Gatekeeper globally. |
-| macOS blocks an unidentified developer | After attempting to open the app, use System Settings → Privacy & Security → Open Anyway, only for your trusted official download. The app is not Apple-notarized. |
 | Device not found | Use a data cable, a working USB port and stable power; repeat the app's power-off / 10-second wait / power-on sequence. On Windows, the installer adds the UsbDk driver (one admin prompt); if it was declined, install `UsbDk_1.0.22_x64.msi` from github.com/daynix/UsbDk/releases, then power-cycle the modem (it is visible for only a few seconds); on Linux, check USB access permissions. |
 | No firmware listed | Refresh versions, optionally include betas, and check whether that release includes a signed image. |
 | Build / Root access fails | Install and start Docker. For Root access, also check `ssh-keygen` is available. |
+| Root access rejects a different boot chain | Use a **complete verified backup from that same unit**. The quick five-partition snapshot intentionally retains reference-unit guards. If the complete backup also fails the chain or kernel checks, stop and report the redacted error; do not bypass the guard. |
 | Boot order cannot connect | The modem must be booted normally and reachable by root SSH. Use an isolated local connection: OpenSSH remembers the first host key in your normal `known_hosts` file and refuses a changed key. If the key changes after a reflash or router replacement, verify the new fingerprint on the router before updating the saved entry. |
 | A write stopped | Keep the run folder and logs. Do not blindly retry, change boot order or reboot. Check the firmware [recovery guide](https://github.com/mralinp/zlt-x28-openwrt/blob/main/docs/RECOVERY.md) and report the exact error with identifiers/secrets redacted. |
 

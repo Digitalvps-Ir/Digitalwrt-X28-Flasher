@@ -56,6 +56,14 @@ class SpecTests(unittest.TestCase):
         self.assertEqual({g[0]: g[3] for g in spec.restore_guards}['rootfs_a'], ('c' * 64, pins['rootfs_a'], pins['rootfs_b']))
         self.assertEqual(guards['lk_a'], s.LK_A)  # the boot chain stays pinned
 
+    def test_variant_spec_uses_its_verified_chain(self):
+        images = self.images(SECOND)
+        pins = s.unit_pins(images)
+        pins['chain'] = {**s.REFERENCE_CHAIN, 'boot_a': '2' * 64, 'boot_b': '2' * 64}
+        spec = m.unit_misc_spec('c' * 64, pins, m.digest(m.misc_candidate(images['misc'])))
+        guards = {name: sha for name, _, _, sha in spec.guards}
+        self.assertEqual((guards['boot_a'], guards['boot_b']), ('2' * 64, '2' * 64))
+
     def test_candidate_may_not_be_this_units_own_stock_image(self):
         pins = s.unit_pins(self.images(SECOND))
         for bad in (pins['rootfs_a'], pins['rootfs_b'], 'short'):

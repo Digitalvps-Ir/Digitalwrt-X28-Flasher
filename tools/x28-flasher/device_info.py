@@ -60,7 +60,7 @@ def selected_boot_slot(data):
     if not data or len(data) != 0x100000 or any(data[o:o + 8] != b'\x00AB0\xff\xff\xff\xff' for o in offsets):
         return None
     try:
-        _, records = parse('\n'.join(data[o + 8:o + 16].hex() for o in offsets))
+        _, records = parse('\n'.join(data[o:o + 16].hex() for o in offsets))
         return boot_slot(records[0])
     except BootError:
         return None

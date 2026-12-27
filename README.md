@@ -1,58 +1,81 @@
-# Digitalwrt X28 Flasher
+<p align="center"><a href="README.md"><strong>English</strong></a> · <a href="README.fa.md">فارسی</a></p>
 
-Digitalwrt X28 Flasher is a dedicated recovery application for the **ZLT X28 DU**. Its Windows and Linux desktop interfaces guide device identification, backup, firmware preparation, guarded flashing, boot slot management, NAND verification and serial console capture.
+![Digitalwrt X28 Flasher recovery workflow](docs/assets/readme-hero.svg)
 
-The DU connection path starts listening before asking you to connect modem power. It discovers MediaTek devices by USB VID/PID on each search rather than a saved COM number. The diagnostics panel records COM appearance and possible renumbering, host USB prerequisites and the last connection stage. A 10 ms polling interval is an interval between searches, not a guarantee of handshake completion.
+<h1 align="center">Digitalwrt X28 Flasher</h1>
+<p align="center">A guided recovery and flashing application for the ZLT X28 DU · Windows x64 and Linux x86_64</p>
 
-## Download and preview
+<p align="center"><a href="https://github.com/Digitalvps-Ir/Digitalwrt-X28-Flasher/releases/latest"><strong>Download the latest release</strong></a> · <a href="docs/USAGE.md">Usage guide</a> · <a href="docs/DU-RECOVERY-EVIDENCE.md">Recovery evidence</a></p>
 
-Download the Windows x64 installer or portable ZIP, or the Linux x86_64 Debian package, from the [latest release](https://github.com/Digitalvps-Ir/Digitalwrt-X28-Flasher/releases/latest). Verify each downloaded package with its platform's `SHA256SUMS-*.txt`. The portable package contains the native launcher, backend, dependencies and license notices; keep its `_internal` folder beside the launcher. No macOS package is published for this edition.
+> [!IMPORTANT]
+> A working modem does not need to be reset or reflashed to test this app. Keep a complete verified backup of the **same physical unit** before a write. A failed identity check is a stop, never a prompt to bypass the guard.
 
-![Digitalwrt X28 Flasher desktop preview](docs/preview-digitalwrt-desktop.png)
+## The recovery path
 
-[Mobile-width preview](docs/preview-digitalwrt-mobile.png)
-
-## Get started
-
-1. On Windows, run the installer or extract the portable ZIP and launch **Digitalwrt X28 Flasher.exe**. Keep the portable `_internal` directory beside the executable. On Debian/Ubuntu x86_64, install the `.deb` and launch `x28-flasher`.
-2. Keep the modem's own firmware images and backups in a private location outside the application folder.
-3. Connect the modem's USB data cable directly to the computer, with modem power off. Open **Overview** and choose **Identify device**.
-4. Follow the on-screen power sequence. The app displays **USB listener ready — power on now** only after its listener starts.
-5. Inspect the identified hardware and take a backup before a write when the device can be read.
-
-The [DU edition guide](docs/DU-EDITION.md) explains the USB/COM diagnostics, polling profiles, limitations and validation. [Recovery evidence and release boundaries](docs/DU-RECOVERY-EVIDENCE.md) distinguish the earlier successful X28 DU repair from synthetic release tests. The [full usage guide](docs/USAGE.md) documents the underlying recovery workflow. Use only a verified image and backup belonging to the intended physical unit.
-
-## Device compatibility
-
-The app checks the partition layout, download agent and backup before a write. For a unit with a different boot chain from the reference unit, a new OpenWrt image must be built with **Build from my backup** using that unit's complete verified backup. The image is bound to the backup's stock rootfs and boot chain. A generic release image is refused for that unit. The two boot-chain copies must match and the stock kernel must be `4.19.205`; a unit outside these checks is unsupported by this write path.
-
-Boot-slot `misc` sessions and stock Root access still have reference-unit guards. A supported rootfs write does not imply these other operations are supported on the same unit. The [usage guide](docs/USAGE.md) describes the separate steps and their requirements. A failed guard is a stop, never a reason to bypass it.
-
-## Application map
-
-| Screen | Purpose |
-| --- | --- |
-| Overview | Device status, USB/COM diagnostics and workflow entry points |
-| Device backup | Read and verify partitions without writing to the modem |
-| Stock SSH access | Prepare guarded SSH access to the stock image in slot B |
-| Firmware image | Download a signed image or build one from this unit's backup |
-| Install OpenWrt | Write the selected slot with confirmation and read-back checks |
-| Boot slots | Choose the next boot slot on a running, reachable modem |
-| NAND verification | Read a partition and compare it with a saved backup |
-| Serial console | Capture UART output for recovery evidence |
-
-## Development and verification
-
-The desktop frontend is in `tools/x28-flasher/gui/`, the local API in `tools/x28-flasher/gui.py`, and the DU USB diagnostics in `tools/x28-flasher/du_diagnostics.py`. The recovery connection uses the pinned mtkclient build with the DU polling adapter in `tools/recovery/du_fast_handshake.py`. The Windows launcher is in `tools/x28-flasher/native/windows.cs`.
-
-```bash
-python3 -m unittest tests.desktop.test_du_diagnostics tests.desktop.test_du_handshake tests.desktop.test_gui
-node --test tests/frontend/*.test.mjs
-node --check tools/x28-flasher/gui/app.mjs
+```mermaid
+flowchart LR
+    A[Discover USB device] --> B[Identify hardware]
+    B --> C[Back up this unit]
+    C --> D{Choose source}
+    D -->|Signed release, reference chain| E[Verify image]
+    D -->|Different chain| F[Build from this backup]
+    F --> E
+    E --> G[Confirm target and write]
+    G --> H[Read back and compare]
 ```
 
-These tests exercise local behavior and synthetic device transitions. The earlier recovery of an X28 DU is recorded separately; no working modem should be reset or reflashed merely to test a desktop release. Compatibility with another unit or host remains unverified until that owner performs a normal, guarded recovery workflow.
+The listener is armed **before** the app asks you to connect modem power. It discovers MediaTek devices by USB VID/PID on each search rather than retaining a COM number. The selectable 10/20/50 ms values are delays between searches, not guaranteed handshake times. A failed write is never retried automatically.
+
+## Download and install
+
+| Platform | Package | Start |
+| :-- | :-- | :-- |
+| Windows x64 | Installer or portable ZIP | `Digitalwrt X28 Flasher.exe` |
+| Debian / Ubuntu x86_64 | `.deb` | App menu or `x28-flasher` |
+
+Get the packages and matching `SHA256SUMS-*.txt` from the [latest release](https://github.com/Digitalvps-Ir/Digitalwrt-X28-Flasher/releases/latest). Verify the SHA-256 checksum before running a download. Keep the portable ZIP's `_internal` folder beside the executable. The Windows installer is currently unsigned. No macOS package is published.
+
+## First use
+
+1. Keep the modem's firmware files and backups outside the application folder in a private location.
+2. Connect a direct USB **data** cable to the modem, leaving modem power off. Open **Overview → Identify device**.
+3. Follow the on-screen power sequence. Connect power only after **USB listener ready — power on now** appears.
+4. Inspect the reported device, then capture and verify a backup before writing whenever it can be read.
+5. Choose the image and target slot deliberately. Review the exact confirmation and wait for read-back verification.
+
+Read the [full usage guide](docs/USAGE.md) before a write. An A/B slot name does not guarantee that the other slot still contains stock firmware.
+
+## Compatibility and guardrails
+
+| Operation | Device evidence required | What the app checks |
+| :-- | :-- | :-- |
+| Rootfs A/B image write | Complete verified backup of this unit | Layout, DA, backup identity and boot chain; different chains require an image built from that same backup |
+| Stock SSH access on slot B | Fresh complete backup for a different chain; quick five-partition snapshot only for the reference chain | Source `rootfs_b`, live chip identity, chain, rehearsal and read-back |
+| Boot order | Root SSH to the running modem | Four agreeing `misc` records, full `misc` backup and per-copy read-back over SSH |
+
+For a different boot chain, both slot copies must match and the stock kernel must be `4.19.205`. A generic signed release image is refused on that unit; use **Build from my backup**. The main Boot order screen uses SSH and reads that unit's own `misc` record. The separate low-level USB `misc` write route is experimental and has no hardware acceptance for this release. See the [DU edition notes](docs/DU-EDITION.md).
+
+## Inside the app
+
+| Screen | Purpose |
+| :-- | :-- |
+| Overview | Device identity and USB/COM diagnostics |
+| Device backup | Capture partitions and verify their hashes |
+| Stock SSH access | Build and rehearse a key-only stock slot B overlay |
+| Firmware image | Download a signed image or build one from this unit's backup |
+| Install OpenWrt | Guarded rootfs write or restore with exact read-back |
+| Boot slots | Read and change boot priority over SSH |
+| NAND verification | Compare a partition with the saved backup |
+| Serial console | Capture UART output for recovery evidence |
+
+![Desktop preview of Digitalwrt X28 Flasher](docs/preview-digitalwrt-desktop.png)
+
+<p align="center"><a href="docs/preview-digitalwrt-mobile.png">Mobile-width preview</a></p>
+
+## Build and verification
+
+The frontend lives in `tools/x28-flasher/gui/`, the local API in `tools/x28-flasher/gui.py`, and the guarded recovery tools in `tools/recovery/`. See [CONTRIBUTING.md](CONTRIBUTING.md) for development and [SECURITY.md](SECURITY.md) for reporting a vulnerability. CI runs Python and frontend tests, builds the firmware-tools container, creates the Windows and Linux packages, and smoke-tests the installed apps. These software tests cannot prove compatibility with every physical unit. The owner's recovered DU modem was not reset or reflashed for release testing.
 
 ## Credits and license
 
-Digitalwrt X28 Flasher is based on [X28 Flasher](https://github.com/mralinp/x28-flasher) by mralinp. The original project and this derivative are distributed under the GPL-3.0 license in [LICENSE](LICENSE). The application keeps this attribution in **About & credits** and includes the license in the portable package. The [OpenWrt firmware research](https://github.com/mralinp/zlt-x28-openwrt) is a separate upstream project.
+Based on [X28 Flasher by mralinp](https://github.com/mralinp/x28-flasher), with the unit-bound chain approach credited to [upstream PR #155](https://github.com/mralinp/x28-flasher/pull/155). This derivative is distributed under [GPL-3.0](LICENSE); bundled third-party components keep their own notices. The [OpenWrt firmware project](https://github.com/mralinp/zlt-x28-openwrt) is separate. Do not publish modem dumps, device identifiers, passwords or private keys in an issue.

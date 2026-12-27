@@ -50,7 +50,7 @@ def rootfs_b_tail_spec(candidate_sha, original_tail_sha, rootfs_a_sha, pins):
     """Write the overlay tail. Every other partition the session reads, rootfs_a (the owner's image) and misc included, must be unchanged."""
     if len(candidate_sha) != 64 or candidate_sha == original_tail_sha:
         raise ValueError('rootfs_b tail candidate hash must be a new SHA-256')
-    common = tuple(('boot_a', addr, BOOT_A_HEAD, BOOT_A_HEAD_SHA) if name == 'boot_a' else (name, addr, size, sha)
+    common = tuple(('boot_a', addr, BOOT_A_HEAD, pins.get('boot_a_head', BOOT_A_HEAD_SHA)) if name == 'boot_a' else (name, addr, size, sha)
                    for name, addr, size, sha in common_guards(pins))
     guards = (*common, ('rootfs_a', ROOTFS_A_ADDR, ROOTFS_A_SIZE, rootfs_a_sha), ('misc', 0x700000, 0x100000, pins['misc']))
     return Spec('rootfs_b_tail', TAIL_ADDR, TAIL_SIZE, original_tail_sha, guards, validate_tail, candidate_sha, guards)

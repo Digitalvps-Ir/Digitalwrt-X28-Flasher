@@ -100,6 +100,25 @@ class TailTests(unittest.TestCase):
         self.assertEqual(boot_b[2:], (0x2000000, s.BOOT_SHA))  # boot_b (the live slot's kernel) stays whole
         self.assertEqual({g[0] for g in spec.guards}, {g[0] for g in s.common_guards(PINS)} | {'rootfs_a', 'misc'})
 
+    def test_complete_backup_can_pin_another_units_chain_and_boot_prefix(self):
+        chain = {**s.REFERENCE_CHAIN, 'boot_a': '2' * 64, 'boot_b': '2' * 64, 'lk_a': '3' * 64, 'lk_b': '3' * 64}
+        pins = {**PINS, 'chain': chain, 'boot_a_head': '4' * 64}
+        guards = {name: sha for name, _, _, sha in b.rootfs_b_tail_spec('f' * 64, '1' * 64, PINS['rootfs_a'], pins).guards}
+        self.assertEqual((guards['boot_a'], guards['boot_b'], guards['lk_a']), ('4' * 64, '2' * 64, '3' * 64))
+
+    def test_quick_snapshot_keeps_reference_chain_but_full_backup_derives_its_own(self):
+        with tempfile.TemporaryDirectory() as folder:
+            boot = Path(folder) / 'boot.bin'
+            boot.write_bytes(b'other unit boot image')
+            chain = {**s.REFERENCE_CHAIN, 'boot_a': '2' * 64}
+            with patch.object(s, 'chain_pins', return_value=chain) as derive:
+                quick = e.unit_chain_pins(dict(PINS), {'boot_a': {'image': str(boot)}}, ('proinfo',))
+                self.assertNotIn('chain', quick)
+                pins = e.unit_chain_pins(dict(PINS), {'boot_a': {'image': str(boot)}}, ())
+            derive.assert_called_once()
+            self.assertEqual(pins['chain'], chain)
+            self.assertEqual(pins['boot_a_head'], e.digest(boot.read_bytes()))
+
     def test_same_candidate_hash_is_refused(self):
         with self.assertRaises(ValueError):
             b.rootfs_b_tail_spec('1' * 64, '1' * 64, 'a' * 64, PINS)
