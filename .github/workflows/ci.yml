@@ -118,6 +118,12 @@ jobs:
       - name: Build
         run: ${{ matrix.py }} tools/x28-flasher/build_binary.py --home bh --out dist --version "${{ needs.version.outputs.version }}"
 
+      - name: Include license and usage notices
+        run: |
+          cp LICENSE README.md dist/x28-flasher/
+          cp -R LICENSES dist/x28-flasher/
+          test -s dist/x28-flasher/LICENSE
+
       - name: Smoke test the frozen binary
         run: |
           B=dist/x28-flasher/x28-flasher

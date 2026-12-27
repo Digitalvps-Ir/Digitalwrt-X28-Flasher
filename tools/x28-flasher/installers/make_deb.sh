@@ -4,8 +4,9 @@ set -e
 dist=$1 version=$2 out=$3
 here=$(cd "$(dirname "$0")/.." && pwd)
 root=$(mktemp -d)
-mkdir -p "$root/DEBIAN" "$root/opt/x28-flasher" "$root/usr/bin" "$root/usr/share/applications" "$root/usr/share/icons/hicolor/512x512/apps"
+mkdir -p "$root/DEBIAN" "$root/opt/x28-flasher" "$root/usr/bin" "$root/usr/share/applications" "$root/usr/share/icons/hicolor/512x512/apps" "$root/usr/share/doc/x28-flasher"
 cp -R "$dist/x28-flasher/." "$root/opt/x28-flasher/"
+install -m 644 "$here/../../LICENSE" "$root/usr/share/doc/x28-flasher/copyright"
 install -m 755 "$here/native/linux.py" "$root/opt/x28-flasher/x28-flasher-window"
 cat > "$root/usr/bin/x28-flasher" <<'D'
 #!/bin/sh
