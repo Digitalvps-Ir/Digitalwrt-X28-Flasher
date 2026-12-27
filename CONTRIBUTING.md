@@ -170,7 +170,7 @@ Build output (`dist/`, `build-x28-flasher/`, `bh/`) and private data are git-ign
 
 ## Releases and licensing
 
-CI tests and builds the inherited platform packages on pushes. It does not automatically publish a DU release. The Windows DU portable package is published explicitly after its ZIP checksum and local tests are verified. The inherited multi-platform release job requires a manual workflow dispatch with `publish_upstream_release` enabled; do not treat those packages as DU hardware acceptance. See [the DU.8 release record](docs/RELEASE-0.5.3-du.8.md).
+CI builds and smoke-tests the Windows x64 and Linux x86_64 packages on pushes. A release operator creates a draft for a stable `vX.Y.Z` tag, then manually dispatches `ci` with `publish_release_assets=true` and `release_version=X.Y.Z`. The job verifies that the tag matches the build commit and uploads the Windows installer and portable ZIP plus the Linux Debian package and platform checksum files directly to that draft. Publish the draft only after both build jobs and the uploaded checksums pass. The macOS builder remains in the source tree but is not part of this edition's release. Do not treat package tests as DU hardware acceptance.
 
 ### Supply-chain maintenance
 

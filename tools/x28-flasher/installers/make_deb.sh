@@ -30,8 +30,8 @@ cat > "$root/DEBIAN/control" <<D
 Package: x28-flasher
 Version: $version
 Architecture: amd64
-Maintainer: mralinp
+Maintainer: Digitalvps-Ir
 Depends: libusb-1.0-0, openssh-client, python3, python3-gi, gir1.2-gtk-3.0, gir1.2-webkit2-4.1
-Description: Back up, build and flash the ZLT X28 5G modem over USB
+Description: Back up, build and flash the ZLT X28 DU modem over USB
 D
 dpkg-deb --root-owner-group --build "$root" "$out"

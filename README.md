@@ -1,12 +1,12 @@
 # Digitalwrt X28 Flasher
 
-Digitalwrt X28 Flasher is a dedicated recovery application for the **ZLT X28 DU**. Its Windows desktop interface guides device identification, backup, firmware preparation, guarded flashing, boot slot management, NAND verification and serial console capture.
+Digitalwrt X28 Flasher is a dedicated recovery application for the **ZLT X28 DU**. Its Windows and Linux desktop interfaces guide device identification, backup, firmware preparation, guarded flashing, boot slot management, NAND verification and serial console capture.
 
 The DU connection path starts listening before asking you to connect modem power. It discovers MediaTek devices by USB VID/PID on each search rather than a saved COM number. The diagnostics panel records COM appearance and possible renumbering, host USB prerequisites and the last connection stage. A 10 ms polling interval is an interval between searches, not a guarantee of handshake completion.
 
 ## Download and preview
 
-Download the verified Windows x64 portable ZIP and `SHA256SUMS.txt` from the [DU.8 release](https://github.com/Digitalvps-Ir/Digitalwrt-X28-Flasher/releases/tag/v0.5.3-du.8). Check the ZIP hash before extracting it. The portable package contains the native launcher, backend, dependencies and license notices; keep its `_internal` folder beside the launcher.
+Download the Windows x64 installer or portable ZIP, or the Linux x86_64 Debian package, from the [latest release](https://github.com/Digitalvps-Ir/Digitalwrt-X28-Flasher/releases/latest). Verify each downloaded package with its platform's `SHA256SUMS-*.txt`. The portable package contains the native launcher, backend, dependencies and license notices; keep its `_internal` folder beside the launcher. No macOS package is published for this edition.
 
 ![Digitalwrt X28 Flasher desktop preview](docs/preview-digitalwrt-desktop.png)
 
@@ -14,8 +14,8 @@ Download the verified Windows x64 portable ZIP and `SHA256SUMS.txt` from the [DU
 
 ## Get started
 
-1. Extract the Windows portable ZIP to a folder on your computer.
-2. Run **Digitalwrt X28 Flasher.exe** from that folder. Keep its `_internal` directory beside the executable.
+1. On Windows, run the installer or extract the portable ZIP and launch **Digitalwrt X28 Flasher.exe**. Keep the portable `_internal` directory beside the executable. On Debian/Ubuntu x86_64, install the `.deb` and launch `x28-flasher`.
+2. Keep the modem's own firmware images and backups in a private location outside the application folder.
 3. Connect the modem's USB data cable directly to the computer, with modem power off. Open **Overview** and choose **Identify device**.
 4. Follow the on-screen power sequence. The app displays **USB listener ready — power on now** only after its listener starts.
 5. Inspect the identified hardware and take a backup before a write when the device can be read.

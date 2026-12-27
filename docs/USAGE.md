@@ -1,8 +1,8 @@
 # X28 Flasher usage guide
 
-[Install and quick start](../README.md#install) · [Contributing](../CONTRIBUTING.md)
+[Install and quick start](../README.md#get-started) · [Contributing](../CONTRIBUTING.md)
 
-Read the [safety warning](../README.md#warning) before writing. This guide applies to the packaged desktop apps on Windows, Linux and macOS.
+Read the [safety guidance](../README.md#get-started) before writing. This edition publishes packaged desktop apps for Windows and Linux.
 Firmware and recovery details live in [zlt-x28-openwrt](https://github.com/mralinp/zlt-x28-openwrt), particularly its
 [recovery guide](https://github.com/mralinp/zlt-x28-openwrt/blob/main/docs/RECOVERY.md).
 
