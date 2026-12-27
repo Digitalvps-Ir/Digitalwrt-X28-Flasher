@@ -1,8 +1,8 @@
-# Digitalwrt X28 Flasher 0.5.4
+# Digitalwrt X28 Flasher 0.6.0
 
 This edition publishes Windows x64 (installer and portable ZIP) and Linux x86_64 (Debian package) for the ZLT X28 DU. macOS is not part of this release.
 
-Download packages and the matching `SHA256SUMS-windows-x64.txt` or `SHA256SUMS-linux-x86_64.txt` from the [release page](https://github.com/Digitalvps-Ir/Digitalwrt-X28-Flasher/releases/tag/v0.5.4). Verify a package's SHA-256 before opening it. Keep the portable Windows `_internal` folder beside `Digitalwrt X28 Flasher.exe`.
+Download packages and the matching `SHA256SUMS-windows-x64.txt` or `SHA256SUMS-linux-x86_64.txt` from the [release page](https://github.com/Digitalvps-Ir/Digitalwrt-X28-Flasher/releases/tag/v0.6.0). Verify a package's SHA-256 before opening it. Keep the portable Windows `_internal` folder beside `Digitalwrt X28 Flasher.exe`.
 
 The DU connection path arms its USB listener before the power-on prompt and searches by MediaTek VID/PID on each scan rather than retaining a COM number. The app provides bounded COM transition diagnostics, backup, guarded write and read-back verification workflows.
 
