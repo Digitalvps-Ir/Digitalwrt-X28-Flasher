@@ -1,0 +1,19 @@
+# X28 DU recovery evidence and release boundary
+
+This document records lessons from the owner's earlier X28 DU recovery session. The modem now boots, provides Wi-Fi, and was reported to provide cellular internet. **Do not reset or reflash that working unit to test this application.** The historical recovery is operational evidence for the design, not a byte-for-byte test of every later desktop release.
+
+## What the recovery session established
+
+- The damaged unit initially stopped at its power light. The Windows host showed short USB arrivals and changing COM numbers during power-on. A fixed COM selection was therefore unreliable.
+- The session later reached the preloader handshake and Download Agent stage 2. That distinguished an initial USB enumeration problem from a later NAND transfer problem; a failed GPT read alone did not prove that the DA connection had failed.
+- The successful recovery proceeded through a guarded NAND write and read-back, followed by a normal boot. The owner then reported Wi-Fi access and cellular internet. The current repository does not contain unit-specific NAND backups, identity data or private session logs.
+- Long rootfs reads had failed during that investigation. The recovery reader uses bounded 4 MiB pieces and preserves only fully read pieces on a failure; it does not turn a partial read into a valid backup.
+
+## Design and test consequences
+
+- Arm the USB listener before displaying the power-on instruction. Discover MediaTek devices by USB VID/PID on each search; never assume COM6, COM8 or any other number will persist.
+- The selectable 10/20/50 ms values are **search delays**, not a guaranteed time to enumerate Windows USB or finish the four-byte handshake. A failed handshake releases only the host handle before another bounded search. It does not reset modem power, upload a DA again after a write, or retry a NAND write.
+- Report host USB/backend errors, a reached DA and a later transfer interruption separately. Keep the connection open across read-only checks when it is healthy.
+- Run synthetic transition tests, full unit tests, frozen-app tests and installed-app smoke tests without using the working modem. Verify release checksums after download. These tests prove packaging and software behavior, not universal hardware compatibility.
+
+The upstream [usage guide](https://github.com/mralinp/x28-flasher/blob/main/docs/USAGE.md) and [recovery guide](https://github.com/mralinp/zlt-x28-openwrt/blob/main/docs/RECOVERY.md) explain the supported backup and write boundaries. An [independent DU report](https://github.com/mralinp/zlt-x28-openwrt/issues/629) describes a separate unit; it is not acceptance evidence for this build.

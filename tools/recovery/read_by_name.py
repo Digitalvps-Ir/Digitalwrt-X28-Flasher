@@ -110,18 +110,18 @@ CHUNK = 4 << 20  # one READ-FLASH piece: a long single read ends in USB pipe err
 def read_in_pieces(mtk, start, size):
     """Read size bytes at start in CHUNK pieces. Returns what was read: all of it, or the whole pieces before the first one that failed."""
     data = bytearray()
-    piece = Path(tempfile.mkdtemp(prefix="x28-read-")) / "piece.bin"
-    for off in range(0, size, CHUNK):
-        n = min(CHUNK, size - off)
-        piece.unlink(missing_ok=True)
-        ok = mtk.daloader.readflash(addr=start + off, length=n, filename=str(piece), parttype=None, display=True)
-        got = piece.stat().st_size if piece.exists() else 0
-        if ok is not True or got != n:
-            print(f"\npiece at +{off:#x} failed ({got:#x} of {n:#x} bytes): keeping the {len(data):#x} bytes read before it", flush=True)
-            break
-        data += piece.read_bytes()
-        print(f"  {len(data) >> 20} of {size >> 20} MiB", flush=True)
-    piece.unlink(missing_ok=True)
+    with tempfile.TemporaryDirectory(prefix="x28-read-") as temporary:
+        piece = Path(temporary) / "piece.bin"
+        for off in range(0, size, CHUNK):
+            n = min(CHUNK, size - off)
+            piece.unlink(missing_ok=True)
+            ok = mtk.daloader.readflash(addr=start + off, length=n, filename=str(piece), parttype=None, display=True)
+            got = piece.stat().st_size if piece.exists() else 0
+            if ok is not True or got != n:
+                print(f"\npiece at +{off:#x} failed ({got:#x} of {n:#x} bytes): keeping the {len(data):#x} bytes read before it", flush=True)
+                break
+            data += piece.read_bytes()
+            print(f"  {len(data) >> 20} of {size >> 20} MiB", flush=True)
     return bytes(data)
 
 

@@ -20,7 +20,7 @@ Download the Windows x64 installer or portable ZIP, or the Linux x86_64 Debian p
 4. Follow the on-screen power sequence. The app displays **USB listener ready — power on now** only after its listener starts.
 5. Inspect the identified hardware and take a backup before a write when the device can be read.
 
-The [DU edition guide](docs/DU-EDITION.md) explains the USB/COM diagnostics, polling profiles, limitations and validation. The [full usage guide](docs/USAGE.md) documents the underlying recovery workflow. Use only a verified image and backup belonging to the intended physical unit.
+The [DU edition guide](docs/DU-EDITION.md) explains the USB/COM diagnostics, polling profiles, limitations and validation. [Recovery evidence and release boundaries](docs/DU-RECOVERY-EVIDENCE.md) distinguish the earlier successful X28 DU repair from synthetic release tests. The [full usage guide](docs/USAGE.md) documents the underlying recovery workflow. Use only a verified image and backup belonging to the intended physical unit.
 
 ## Application map
 
@@ -45,7 +45,7 @@ node --test tests/frontend/*.test.mjs
 node --check tools/x28-flasher/gui/app.mjs
 ```
 
-These tests exercise local behavior and synthetic device transitions. Hardware acceptance requires an actual ZLT X28 DU, stable power and a known data cable.
+These tests exercise local behavior and synthetic device transitions. The earlier recovery of an X28 DU is recorded separately; no working modem should be reset or reflashed merely to test a desktop release. Compatibility with another unit or host remains unverified until that owner performs a normal, guarded recovery workflow.
 
 ## Credits and license
 

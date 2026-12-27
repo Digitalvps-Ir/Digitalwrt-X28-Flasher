@@ -41,6 +41,47 @@ class HandshakeTests(unittest.TestCase):
         self.assertEqual(len(warnings), 1)
         self.assertEqual(sleep.call_args.args, (0.05,))
 
+    def test_explicit_profile_is_used_even_if_environment_differs(self):
+        attempts = []
+        port = types.SimpleNamespace(cdc=types.SimpleNamespace(connected=False, connect=lambda: attempts.append(1) or False),
+                                     run_handshake=lambda: True, info=lambda _: None,
+                                     warning=lambda _: None, debug=lambda _: None)
+        self.assertEqual(du_fast_handshake.install(port, "20"), "20")
+        with patch.dict("os.environ", {"X28_USB_POLL_MS": "50"}), patch.object(du_fast_handshake.time, "sleep") as sleep:
+            self.assertFalse(port.handshake(maxtries=2))
+        self.assertEqual(len(attempts), 2)
+        sleep.assert_called_with(0.02)
+
+    def test_failed_four_byte_handshake_releases_host_handle_and_searches_again(self):
+        attempts, closed = [], []
+        cdc = types.SimpleNamespace(connected=False)
+        cdc.connect = lambda: attempts.append(1) or True
+        def close():
+            closed.append(1)
+            cdc.connected = False
+        cdc.close = close
+        replies = iter((False, True))
+        port = types.SimpleNamespace(cdc=cdc, run_handshake=lambda: next(replies),
+                                     info=lambda _: None, warning=lambda _: None, debug=lambda _: None)
+        du_fast_handshake.install(port, "10")
+        with patch.object(du_fast_handshake.time, "sleep"):
+            self.assertTrue(port.handshake(maxtries=2))
+        self.assertEqual((len(attempts), len(closed)), (2, 1))
+        self.assertTrue(cdc.connected)
+
+    def test_handshake_exception_releases_host_handle_without_reset(self):
+        attempts, closed = [], []
+        cdc = types.SimpleNamespace(connected=False)
+        cdc.connect = lambda: attempts.append(1) or True
+        cdc.close = lambda: closed.append(1)
+        port = types.SimpleNamespace(cdc=cdc, run_handshake=lambda: (_ for _ in ()).throw(OSError("short reply")),
+                                     info=lambda _: None, warning=lambda _: None, debug=lambda _: None)
+        du_fast_handshake.install(port, "10")
+        with patch.object(du_fast_handshake.time, "sleep"):
+            self.assertFalse(port.handshake(maxtries=2))
+        self.assertEqual((len(attempts), len(closed)), (2, 2))
+        self.assertFalse(cdc.connected)
+
 
 if __name__ == "__main__":
     unittest.main()

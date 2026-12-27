@@ -23,9 +23,21 @@ def poll_seconds(profile, elapsed):
     return (0.01 if elapsed < 60 else 0.025) if profile == "auto" else int(profile) / 1000
 
 
+def release_failed_connection(port):
+    """Drop only the host handle after a failed preloader handshake."""
+    if not port.cdc.connected:
+        return
+    try:
+        port.cdc.close()  # reset=False; never power-cycle or reset the modem
+    except Exception as err:
+        port.debug(f"Could not close failed USB handshake: {err}")
+    finally:
+        port.cdc.connected = False
+
+
 def handshake(self, maxtries=None, loop=0):
     """Keep mtkclient's device search and handshake; shorten only its idle gap."""
-    profile = selected_profile()
+    profile = getattr(self, "_x28_poll_profile", None) or selected_profile()
     started = getattr(self, "_x28_poll_started", time.monotonic())
     notice_at = time.monotonic() + 5
     # Preloader.init() passes 100 tries and then restarts this method. Preserve
@@ -43,9 +55,12 @@ def handshake(self, maxtries=None, loop=0):
             self.cdc.connected = self.cdc.connect()
             error_streak = 0
             last_error = None
-            if self.cdc.connected and self.run_handshake():
-                return True
+            if self.cdc.connected:
+                if self.run_handshake():
+                    return True
+                release_failed_connection(self)
         except Exception as err:
+            release_failed_connection(self)
             error_streak += 1
             if str(err) != last_error or time.monotonic() >= notice_at:
                 self.warning(f"USB enumeration error: {err}")
@@ -66,5 +81,6 @@ def install(port, profile=None):
     """Bind only this session's Port; do not modify the shared mtkclient installation."""
     chosen = selected_profile(profile)
     port._x28_poll_started = time.monotonic()
+    port._x28_poll_profile = chosen
     port.handshake = MethodType(handshake, port)
     return chosen

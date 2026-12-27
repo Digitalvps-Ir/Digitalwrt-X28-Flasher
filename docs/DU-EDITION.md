@@ -28,4 +28,4 @@ node --test tests/frontend/*.test.mjs
 node --check tools/x28-flasher/gui/app.mjs
 ```
 
-These are synthetic tests. A Windows installer and a hardware connection must be tested separately before calling this edition ready for recovery work. Do not retry an interrupted write automatically or change boot selection to compensate for a USB error.
+These are synthetic tests. Windows and Linux installed-app smoke tests validate the packages; the earlier successful X28 DU repair is documented in [recovery evidence](DU-RECOVERY-EVIDENCE.md). Do not reset a working unit just to repeat that repair. A new unit's hardware result is still unknown until its normal guarded recovery workflow is performed. Do not retry an interrupted write automatically or change boot selection to compensate for a USB error.
