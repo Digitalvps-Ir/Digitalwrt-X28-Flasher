@@ -11,6 +11,8 @@ permissions: {}
 
 jobs:
   analysis:
+    # Scorecard's GitHub GraphQL checks require access unavailable to a private repo.
+    if: github.event.repository.private == false
     name: Scorecard analysis
     runs-on: ubuntu-latest
     permissions:
