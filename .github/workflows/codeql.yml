@@ -14,6 +14,8 @@ permissions:
 
 jobs:
   analyze:
+    # GitHub rejects SARIF uploads while code scanning is unavailable on this private repo.
+    if: github.event.repository.private == false
     name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
     permissions:

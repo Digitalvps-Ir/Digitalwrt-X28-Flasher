@@ -9,6 +9,8 @@ permissions:
 
 jobs:
   dependency-review:
+    # The dependency review API is unavailable until this repository is public.
+    if: github.event.repository.private == false
     name: Review dependency changes
     runs-on: ubuntu-latest
     permissions:
