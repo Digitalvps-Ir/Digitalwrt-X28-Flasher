@@ -44,7 +44,9 @@ def bump_for(message):
 def next_version(current, messages):
     if current is None:
         return INITIAL_VERSION
-    major, minor, patch = (int(part) for part in current.split("."))
+    # A DU build tag may include a SemVer prerelease suffix (for example 0.5.3-du.8).
+    core_version = current.split("+", 1)[0].split("-", 1)[0]
+    major, minor, patch = (int(part) for part in core_version.split("."))
     bump = max((bump_for(m) for m in messages), default=PATCH)
     if bump == MAJOR and major == 0:
         bump = MINOR  # SemVer 0.x: breaking changes bump the minor version
@@ -89,6 +91,7 @@ def selftest():
     assert next_version("0.2.0", ["fix: a\n\nBREAKING CHANGE: b"]) == "0.3.0"
     assert next_version("1.4.2", ["refactor!: c"]) == "2.0.0"
     assert next_version("1.4.2", []) == "1.4.3"
+    assert next_version("0.5.3-du.8", ["fix: x"]) == "0.5.4"
     print("release.py self-check OK")
 
 
