@@ -4,6 +4,14 @@ Digitalwrt X28 Flasher is a dedicated recovery application for the **ZLT X28 DU*
 
 The DU connection path starts listening before asking you to connect modem power. It discovers MediaTek devices by USB VID/PID on each search rather than a saved COM number. The diagnostics panel records COM appearance and possible renumbering, host USB prerequisites and the last connection stage. A 10 ms polling interval is an interval between searches, not a guarantee of handshake completion.
 
+## Download and preview
+
+Download the verified Windows x64 portable ZIP and `SHA256SUMS.txt` from the [DU.8 release](https://github.com/Digitalvps-Ir/Digitalwrt-X28-Flasher/releases/tag/v0.5.3-du.8). Check the ZIP hash before extracting it. The portable package contains the native launcher, backend, dependencies and license notices; keep its `_internal` folder beside the launcher.
+
+![Digitalwrt X28 Flasher desktop preview](docs/preview-digitalwrt-desktop.png)
+
+[Mobile-width preview](docs/preview-digitalwrt-mobile.png)
+
 ## Get started
 
 1. Extract the Windows portable ZIP to a folder on your computer.

@@ -156,7 +156,7 @@ USB run records and UART logs use **`~/x28-flasher/usb-probe/`**. Windows uses y
 - **Linux:** `${XDG_STATE_HOME:-~/.local/state}/x28-flasher/native.log`
 - **macOS:** `~/Library/Logs/x28-flasher.log`
 
-When [reporting a problem](https://github.com/mralinp/x28-flasher/issues), include the app version, OS, action, slot if relevant and error text.
+When [reporting a problem with this DU edition](https://github.com/Digitalvps-Ir/Digitalwrt-X28-Flasher/issues), include the app version, OS, action, slot if relevant and error text.
 Redact IMEI, MEID, serial numbers, MAC addresses, passwords and keys. Logs from older app versions may also contain a private startup URL (`/?t=…`); redact it before sharing. Never attach a full firmware backup publicly.
 
 ## Terminal use

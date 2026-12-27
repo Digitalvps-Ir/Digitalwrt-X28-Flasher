@@ -1,11 +1,17 @@
 # Tests the recovery tools, builds the x28-flasher app (PyInstaller, one folder) from the pinned, patched mtkclient and packages an
 # installer per system: macOS Apple silicon (.dmg), Linux x86_64 (.deb) and Windows x64 (setup .exe). No build output is ever committed;
-# the installers are workflow artifacts, and release assets on main. The vendor download agent (tools/x28-flasher/assets/DA_BR.bin, hash-checked) is
+# installers are workflow artifacts. Publishing inherited packages requires an explicit manual dispatch. The vendor download agent (tools/x28-flasher/assets/DA_BR.bin, hash-checked) is
 # bundled by build_binary.py, which stops without it: an installed package needs nothing else.
 name: ci
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_upstream_release:
+        description: 'Publish inherited multi-platform packages after separate review'
+        type: boolean
+        required: false
+        default: false
   pull_request:
   push:
     branches: [main]
@@ -292,7 +298,7 @@ jobs:
 
   release:
     # Publish only after every check and platform build passes and shipped inputs have changed.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.version.outputs.publish == 'true'
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_upstream_release == true && needs.version.outputs.publish == 'true'
     needs: [version, build, arch-package, fuzz-ubi]
     runs-on: ubuntu-latest
     permissions:

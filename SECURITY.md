@@ -6,7 +6,7 @@ Security fixes are made against the latest release and the `main` branch. Older 
 
 ## Reporting a vulnerability
 
-Please use [GitHub's private vulnerability reporting](https://github.com/mralinp/x28-flasher/security/advisories/new) to report a security issue. Do not open a public issue for an unpatched vulnerability. If private reporting is unavailable, contact the maintainer through the email address listed on the GitHub profile.
+Please use [this repository's security advisories](https://github.com/Digitalvps-Ir/Digitalwrt-X28-Flasher/security/advisories/new) to report a security issue. Do not open a public issue for an unpatched vulnerability. If advisory reporting is unavailable, contact the Digitalvps-Ir repository owner privately.
 
 Include the affected version or commit, operating system, relevant device model and configuration, steps to reproduce, and the impact. Remove passwords, API keys, IMEI/serial numbers, modem identifiers, private firmware, and other personal or device-specific data from reports and logs.
 

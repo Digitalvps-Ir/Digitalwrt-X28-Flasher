@@ -1,4 +1,4 @@
-# Contributing to X28 Flasher
+# Contributing to Digitalwrt X28 Flasher
 
 [User quick start](README.md#quick-start) · [Usage guide](docs/USAGE.md)
 
@@ -43,8 +43,8 @@ The repo does not need a copy of the firmware source for normal packaged-app use
 Use Python 3.10+; CI uses **Python 3.14**. You also need Git and libusb.
 
 ```bash
-git clone https://github.com/mralinp/x28-flasher.git
-cd x28-flasher
+git clone https://github.com/Digitalvps-Ir/Digitalwrt-X28-Flasher.git
+cd Digitalwrt-X28-Flasher
 ```
 
 On macOS, install libusb with `brew install libusb`. On Debian/Ubuntu, use `sudo apt install libusb-1.0-0 python3-venv`.
@@ -170,15 +170,7 @@ Build output (`dist/`, `build-x28-flasher/`, `bh/`) and private data are git-ign
 
 ## Releases and licensing
 
-After a merge to `main`, CI tests the desktop packages and UBI parser. It publishes only when all release jobs pass and app or packaging inputs differ from the last release tag. Docs, tests, and scanner-only changes do not publish releases on their own. Versions are derived from Conventional Commits; versions below 1.0 are GitHub pre-releases. See [`scripts/release.py`](scripts/release.py).
-
-New releases include GitHub build provenance for the uploaded assets. To verify an installer against the publishing workflow, run:
-
-```sh
-gh attestation verify X28-Flasher-linux-x86_64.deb --repo mralinp/x28-flasher --signer-workflow mralinp/x28-flasher/.github/workflows/ci.yml
-```
-
-For offline verification, download `x28-flasher.intoto.jsonl` with the installer and use `--bundle` (an offline verifier also needs its trusted root). Provenance identifies the build and the asset digest; it does not replace OS-level code signing or hardware testing.
+CI tests and builds the inherited platform packages on pushes. It does not automatically publish a DU release. The Windows DU portable package is published explicitly after its ZIP checksum and local tests are verified. The inherited multi-platform release job requires a manual workflow dispatch with `publish_upstream_release` enabled; do not treat those packages as DU hardware acceptance. See [the DU.8 release record](docs/RELEASE-0.5.3-du.8.md).
 
 ### Supply-chain maintenance
 
@@ -191,7 +183,7 @@ uv pip compile --universal --python-version 3.12 --generate-hashes --only-binary
 
 Test dependency updates on all supported runners. Update the CI firmware fixture tag, filename, and SHA-256 together. System packages still use the runner or distribution's signed repositories for security updates.
 
-The [public Scorecard report](https://securityscorecards.dev/viewer/?uri=github.com/mralinp/x28-flasher) reflects the default branch and recent history, not just this commit. Repository administrators should require reviewed PRs, dismiss stale approvals, require approval of the latest push, require passing CI and security checks, and keep force-push and deletion disabled on `main` and any release branches. Configure Code Owners only when there are independent reviewers available to approve changes. These settings are not applied by CI. The OpenSSF Best Practices badge requires a separate project application; new-project age, contributor diversity, and historical check coverage cannot be fixed by changing workflow files.
+Repository administrators should require reviewed PRs, dismiss stale approvals, require approval of the latest push, require passing CI and security checks, and keep force-push and deletion disabled on `main` and any release branches. Configure Code Owners only when there are independent reviewers available to approve changes. These settings are not applied by CI. A scorecard or badge for the upstream project does not verify this fork.
 
 Follow [LICENSE](LICENSE) and retain third-party notices. The vendor download agent is a bundled third-party binary; do not assume the project's
 license grants new rights to redistribute that component or firmware dumps.
