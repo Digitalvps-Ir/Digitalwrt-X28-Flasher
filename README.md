@@ -22,6 +22,12 @@ Download the Windows x64 installer or portable ZIP, or the Linux x86_64 Debian p
 
 The [DU edition guide](docs/DU-EDITION.md) explains the USB/COM diagnostics, polling profiles, limitations and validation. [Recovery evidence and release boundaries](docs/DU-RECOVERY-EVIDENCE.md) distinguish the earlier successful X28 DU repair from synthetic release tests. The [full usage guide](docs/USAGE.md) documents the underlying recovery workflow. Use only a verified image and backup belonging to the intended physical unit.
 
+## Device compatibility
+
+The app checks the partition layout, download agent and backup before a write. For a unit with a different boot chain from the reference unit, a new OpenWrt image must be built with **Build from my backup** using that unit's complete verified backup. The image is bound to the backup's stock rootfs and boot chain. A generic release image is refused for that unit. The two boot-chain copies must match and the stock kernel must be `4.19.205`; a unit outside these checks is unsupported by this write path.
+
+Boot-slot `misc` sessions and stock Root access still have reference-unit guards. A supported rootfs write does not imply these other operations are supported on the same unit. The [usage guide](docs/USAGE.md) describes the separate steps and their requirements. A failed guard is a stop, never a reason to bypass it.
+
 ## Application map
 
 | Screen | Purpose |

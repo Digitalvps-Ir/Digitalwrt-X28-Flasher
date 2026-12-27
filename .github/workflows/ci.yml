@@ -23,6 +23,18 @@ permissions:
   contents: read
 
 jobs:
+  firmware-tools:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build backup extraction container
+        run: docker build --pull --tag x28-firmware-tools:ci --file tools/firmware/Dockerfile tools/firmware
+      - name: Check packaged Python dependencies
+        run: docker run --rm x28-firmware-tools:ci python -c "import zstandard; import ubireader"
+
   version:
     runs-on: ubuntu-latest
     outputs:

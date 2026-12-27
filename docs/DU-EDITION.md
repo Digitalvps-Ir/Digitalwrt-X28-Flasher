@@ -15,6 +15,8 @@ For a new connection, the app now starts this watch automatically, waits ten sec
 
 The diagnostic response excludes raw logs, serial numbers, MEID, IMEI and MAC addresses. It is available only through the app's authenticated localhost session. The underlying flasher's backup, identity, confirmation and read-back guards remain in place.
 
+For a DU variant whose boot chain differs from the original reference unit, a rootfs A/B image flash derives its boot-chain guards from that unit's complete verified backup. It accepts only an image built from that same backup, with matching `built-from.json`; a generic release download is refused. Both boot-chain copies must match and the kernel must be `4.19.205`. This extension does not cover `misc`, stock Root access or a unit that fails these checks. The local image builder's container is tested in CI because it is required for this path.
+
 On Windows, the launcher, installer identity, runtime state file and native log use the **Digitalwrt X28 Flasher** name. The runtime state is separate from upstream X28 Flasher, so both apps do not compete for the same `running.json` file. Recovery data under the upstream private directory is left intact.
 The GUI's saved loader preference also uses a separate config file. A fresh DU launch therefore selects its bundled DA instead of an old path into the upstream app installation.
 
