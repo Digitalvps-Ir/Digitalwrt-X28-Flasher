@@ -328,6 +328,14 @@ class ServerTests(unittest.TestCase):
         self.app.session = types.SimpleNamespace(connected=True, closing=False, code=None)
         with self.assertRaisesRegex(ValueError, 'live USB boot-selection'):
             self.app.start_job('flash', {'no_boot': True, 'slot': 'a'})
+        for tries in (None, 5, 6, True):
+            self.app.info['boot_tries'] = tries
+            with self.assertRaisesRegex(ValueError, 'boot-try count below 5'):
+                self.app.start_job('flash', {'no_boot': True, 'slot': 'b'})
+        self.app.info['boot_tries'] = 4
+        with unittest.mock.patch.object(self.app, 'loader_path', side_effect=RuntimeError('past no-boot guard')):
+            with self.assertRaisesRegex(RuntimeError, 'past no-boot guard'):
+                self.app.start_job('flash', {'no_boot': True, 'slot': 'b'})
 
     def test_new_usb_session_drops_the_previous_device_identity(self):
         self.app.info = {"hwcode": 2450, "meid": "previous-unit"}

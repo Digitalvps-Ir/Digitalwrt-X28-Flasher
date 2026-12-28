@@ -26,7 +26,7 @@ flowchart LR
 
 The listener is armed **before** the app asks you to connect modem power. It discovers MediaTek devices by USB VID/PID on each search rather than retaining a COM number. The selectable 10/20/50 ms values are delays between searches, not guaranteed handshake times. A failed write is never retried automatically.
 
-If the modem powers on but the OS does not boot, select **The modem powers on but its OS does not boot**. Identification and backup use USB and do not require SSH. The guided write targets only the boot slot stored in this unit's current USB read; it does not change boot order. An unreadable slot, incomplete backup, or unavailable USB/DA transport stops the guided write. See [no-boot recovery](docs/NO-BOOT-RECOVERY.md).
+If the modem powers on but the OS does not boot, select **The modem powers on but its OS does not boot**. Identification and backup use USB and do not require SSH. The guided write targets only the boot slot stored in this unit's current USB read; it does not change boot order or reset its try count. A count of five or more, an unreadable slot or count, incomplete backup, or unavailable USB/DA transport stops the guided write. See [no-boot recovery](docs/NO-BOOT-RECOVERY.md).
 
 ## Download and install
 

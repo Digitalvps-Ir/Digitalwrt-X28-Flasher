@@ -37,12 +37,15 @@ test("a listed backup leads to source review, never straight to writing", () => 
 });
 
 test("no-boot guidance captures a backup, then selects the stored slot without claiming a boot", () => {
-  const st = { ...base(), info_current: true, info: { boot_slot: "b" } };
+  const st = { ...base(), info_current: true, info: { boot_slot: "b", boot_tries: 2 } };
   assert.equal(recoveryStep(st, null, { noBoot: true }).screen, "backup");
   st.build.backups = ["/verified"];
   const ready = recoveryStep(st, null, { noBoot: true });
   assert.equal(ready.screen, "flash");
   assert.match(ready.detail, /stored boot selection, not a running OS/);
+  st.info.boot_tries = 5;
+  assert.equal(recoveryStep(st, null, { noBoot: true }).screen, "read");
+  st.info.boot_tries = 2;
   st.info.boot_slot = null;
   assert.equal(recoveryStep(st, null, { noBoot: true }).screen, "read");
   st.info_current = false;

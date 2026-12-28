@@ -53,17 +53,25 @@ def identity_values(data):
     return out
 
 
-def selected_boot_slot(data):
-    """USB reports the stored boot selection, not a running OS slot."""
+def boot_selection(data):
+    """Stored slot and its tries from four agreeing misc copies; not a running OS slot."""
     from boot_ssh import BootError, boot_slot, parse
     offsets = [0x800 + k * 0x40000 for k in range(4)]
     if not data or len(data) != 0x100000 or any(data[o:o + 8] != b'\x00AB0\xff\xff\xff\xff' for o in offsets):
         return None
     try:
         _, records = parse('\n'.join(data[o:o + 16].hex() for o in offsets))
-        return boot_slot(records[0])
+        slot = boot_slot(records[0])
+        tries = int(records[0][2:4] if slot == 'a' else records[0][10:12], 16)
+        return {'slot': slot, 'tries': tries}
     except BootError:
         return None
+
+
+def selected_boot_slot(data):
+    """Compatibility helper for callers that only need the stored selection."""
+    selection = boot_selection(data)
+    return selection['slot'] if selection else None
 
 
 def main():
@@ -82,12 +90,15 @@ def main():
         table, _ = da.read_partition_table()
         text = (table.decode(errors="replace") if isinstance(table, bytes) else table) if table else ""
         cfg, state = mtk.config, read_state(out)
+        selection = boot_selection(misc)
         info = {"hwcode": state.get("hwcode") or attr(cfg, "hwcode"), "meid": state.get("meid") or attr(cfg, "meid"),
                 "flashtype": state.get("flashtype") or attr(cfg, "flashtype"), "flashsize": state.get("flashsize") or attr(cfg, "flashsize"),
                 "usb": read_by_name.usb_speed(mtk), "flashmode": state.get("flashmode") or attr(cfg, "flashmode"),
                 "target_config": state.get("target_config") if isinstance(state.get("target_config"), dict) else None,
                 "table": [{"name": n, "start": s, "size": z} for n, s, z in ROW.findall(text)],
-                "identity": identity_values(productinfo) if productinfo else [], "boot_slot": selected_boot_slot(misc)}
+                "identity": identity_values(productinfo) if productinfo else [],
+                "boot_slot": selection['slot'] if selection else None,
+                "boot_tries": selection['tries'] if selection else None}
     finally:
         read_by_name.power_cycle_note()
         mtk.port.close()

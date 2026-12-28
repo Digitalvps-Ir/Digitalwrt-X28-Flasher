@@ -35,8 +35,8 @@ export function recoveryStep(st, diagnostics, { noBoot = false } = {}) {
     action: "du-diagnostics", label: "Review USB watch",
   };
   if (noBoot && !st.info_current && diagnostics?.monitor?.no_arrival_observed) return {
-    title: "No MediaTek USB arrival recorded",
-    detail: "The watch saw no matching USB port during its recorded interval. Check cable, power and host access. If the preloader is damaged, X28 BROM or test-point entry needs hardware evidence; this app cannot reach NAND without a USB transport.",
+    title: "No MediaTek serial port recorded",
+    detail: "The watch saw no matching serial port during its recorded interval. A driverless USB device may still have arrived. Check cable, power and host access. If the preloader is damaged, X28 BROM or test-point entry needs hardware evidence; this app cannot reach NAND without a USB transport.",
     action: "du-diagnostics", label: "Review USB watch",
   };
   if (failure === "DA_REACHED" && !st.info_current) return {
@@ -66,9 +66,15 @@ export function recoveryStep(st, diagnostics, { noBoot = false } = {}) {
       detail: "Do not guess a slot or write misc. Inspect the NAND read result and preserve this unit's backup before choosing a target.",
       screen: "read", label: "Inspect NAND",
     };
+    const tries = st.info?.boot_tries;
+    if (!Number.isInteger(tries) || tries < 0 || tries >= 5) return {
+      title: "Boot try budget is exhausted or unknown",
+      detail: "The preloader may switch slots at try 6. A USB rootfs write does not reset misc or its try counter. Preserve the backup and inspect the boot record; do not treat a rootfs rewrite as a verified recovery route here.",
+      screen: "read", label: "Inspect NAND",
+    };
     return {
       title: `Review recovery of stored slot ${slot.toUpperCase()}`,
-      detail: "The USB read reports the stored boot selection, not a running OS. Review the verified backup and image, then explicitly confirm a write to that slot. The boot selector stays unchanged.",
+      detail: `The USB read reports the stored boot selection, not a running OS. It has ${tries} recorded tries; the next boot adds one. Review the verified backup and image, then explicitly confirm a write to that slot. The boot selector stays unchanged.`,
       screen: "flash", label: "Review USB recovery",
     };
   }

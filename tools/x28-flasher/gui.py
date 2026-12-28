@@ -441,6 +441,9 @@ class App:
                 slot = str(self.info.get("boot_slot") or "").lower() if live else ""
                 if slot not in ("a", "b") or params.get("slot") != slot:
                     raise ValueError("no-boot recovery requires a live USB boot-selection read and writing that stored slot")
+                tries = self.info.get("boot_tries")
+                if type(tries) is not int or not 0 <= tries < 5:
+                    raise ValueError("no-boot recovery needs a readable boot-try count below 5; USB rootfs writes cannot reset misc")
             loader = self.loader_path(params)
             if action in ("identify", "backup"):
                 if not Path(loader).is_file():

@@ -13,16 +13,19 @@ export function renderFlashForm(state, isBusy) {
     saved = state.flSource === "backup";
   const bootSlot = st.info_current && ["a", "b"].includes(String(st.info?.boot_slot).toLowerCase())
     ? String(st.info.boot_slot).toLowerCase() : null;
+  const bootTries = bootSlot && Number.isInteger(st.info?.boot_tries) ? st.info.boot_tries : null;
   const recoveryBlocked = state.noBoot && !bootSlot
     ? "Read the boot selection from this unit over USB first. An unknown or previous selection cannot safely choose a recovery target."
-    : "";
+    : state.noBoot && (bootTries === null || bootTries < 0 || bootTries >= 5)
+      ? "The selected slot has no confirmed boot attempt left, or its try count is unreadable. A USB rootfs write cannot reset misc; do not assume this flash will boot."
+      : "";
   const blocked =
     recoveryBlocked || (!saved && !b.images.length
       ? "No built/downloaded image yet. Prepare a firmware image first, or choose a backup rootfs."
       : "");
   return `<div class="box" style="padding:18px;display:grid;gap:14px;max-width:760px">
     <label class="chk"><input type="checkbox" data-act="no-boot" ${state.noBoot ? "checked" : ""}><span>The modem powers on but its OS does not boot</span></label>
-    ${state.noBoot ? `<div class="mut">USB recovery does not need the OS or SSH. ${bootSlot ? `This live USB read shows stored boot slot <b>${bootSlot.toUpperCase()}</b>. Review that target below; the selected slot is not proof of a running OS.` : "Identify the unit over USB to read its stored boot selection before choosing a target."} Flashing does not switch the boot selector. A complete verified backup of this physical unit is still required.</div>` : ""}
+    ${state.noBoot ? `<div class="mut">USB recovery does not need the OS or SSH. ${bootSlot ? `This live USB read shows stored boot slot <b>${bootSlot.toUpperCase()}</b>${bootTries !== null ? ` with ${bootTries} recorded boot tries` : ""}. Review that target below; the selected slot is not proof of a running OS.` : "Identify the unit over USB to read its stored boot selection before choosing a target."} Flashing does not switch the boot selector or reset tries. A complete verified backup of this physical unit is still required.</div>` : ""}
     <div><span class="lbl">Image source</span>
       <label class="chk"><input type="radio" name="fl-source" value="image" data-act="fl-source" ${saved ? "" : "checked"}><span>Built / downloaded image</span></label>
       <label class="chk"><input type="radio" name="fl-source" value="backup" data-act="fl-source" ${saved ? "checked" : ""}><span>Rootfs from a verified backup (restore saved firmware)</span></label>

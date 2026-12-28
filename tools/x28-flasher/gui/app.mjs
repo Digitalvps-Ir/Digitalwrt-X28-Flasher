@@ -146,6 +146,7 @@ function drawSide() {
       <dt class="mut">MEID</dt><dd class="mono" style="font-size:11.5px">${esc(i.meid || "?")}</dd>
       <dt class="mut">Flash</dt><dd>${esc(i.flashtype || "?")} · ${mb(i.flashsize)}</dd>
       <dt class="mut">Boot slot</dt><dd>${i.boot_slot ? "Slot " + esc(i.boot_slot.toUpperCase()) : "Unknown (unreadable or ambiguous record)"}</dd>
+      <dt class="mut">Selected slot tries</dt><dd>${Number.isInteger(i.boot_tries) ? esc(i.boot_tries) + " recorded · the next boot adds one" : "Unknown"}</dd>
       <dt class="mut">Mode</dt><dd>${esc(i.flashmode || "?")}</dd>
       <dt class="mut">USB</dt><dd>${esc(i.usb || "?")}</dd>
       <dt class="mut">Partitions</dt><dd>${(i.table || []).length}</dd>
@@ -319,9 +320,9 @@ function duPanel() {
     ${d ? `<div style="margin-top:15px">
       <p class="mono">${hostText}</p>
       <b>${esc(d.result.code)}</b><p class="mut">${esc(d.result.advice)}</p>
-      <p class="mono">${d.ports.length ? d.ports.map((p) => `${esc(p.port)} · 0E8D:${esc(p.pid)}`).join(" · ") : "No MediaTek USB port in this snapshot"}</p>
+      <p class="mono">${d.ports.length ? d.ports.map((p) => `${esc(p.port)} · 0E8D:${esc(p.pid)}`).join(" · ") : "No MediaTek serial port in this snapshot"}</p>
       ${monitor?.active ? `<small class="mut" style="display:block;margin-top:8px">Watching every ${monitor.interval_ms} ms for up to ${duration} minutes · start the modem's normal power sequence when ready</small>` : ""}
-      ${monitor?.no_arrival_observed ? `<p class="warn" role="status">No MediaTek USB arrival was recorded during ${monitor.watched_seconds} seconds of watching. Check the data cable, power and host USB access. This observation alone does not prove that the preloader is damaged.</p>` : ""}
+      ${monitor?.no_arrival_observed ? `<p class="warn" role="status">No MediaTek serial-port arrival was recorded during ${monitor.watched_seconds} seconds of watching. A driverless USB device may not appear in this watch. Check the data cable, power and host driver access; this alone does not prove that the preloader is damaged.</p>` : ""}
       ${events.length ? `<ol class="du-events">${events.map((e) => `<li><time>${esc(new Date(e.at).toLocaleTimeString())}</time> ${e.kind === "possible-renumber" ? `Possible port change ${esc(e.previous_port)} → ${esc(e.ports[0]?.port || "unknown")}` : `${esc(e.kind)} · ${e.ports.length ? e.ports.map((p) => `${esc(p.port)} (${esc(p.pid)})`).join(", ") : "no MediaTek USB port"}`}</li>`).join("")}</ol>` : ""}
       <small class="mut" style="display:block;margin-top:8px">${esc(d.note)}</small>
     </div>` : ""}

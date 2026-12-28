@@ -39,7 +39,7 @@ Do not press modem buttons unless the app explicitly tells you to.
 The app reads hardware information, identifiers, partitions and the four copies of the boot record. **Boot slot** is the stored boot selection,
 not proof of which OS was running. An unreadable or ambiguous record is shown as unknown.
 
-If the modem powers on but the OS does not boot, select the no-boot option on Overview or Install OpenWrt. USB identification, backup and guarded rootfs writing do not require SSH. The guided write uses only the stored boot slot read in this live USB session; it does not change `misc` or boot order. See [no-boot recovery](NO-BOOT-RECOVERY.md).
+If the modem powers on but the OS does not boot, select the no-boot option on Overview or Install OpenWrt. USB identification, backup and guarded rootfs writing do not require SSH. The guided write uses only the stored boot slot read in this live USB session and requires its recorded try count below 5; it does not change `misc`, boot order or the try counter. See [no-boot recovery](NO-BOOT-RECOVERY.md).
 
 The download-agent connection stays open for subsequent USB actions. Do not power-cycle between actions unless prompted.
 When finished, click **Disconnect**, then power-cycle the modem to boot normally.

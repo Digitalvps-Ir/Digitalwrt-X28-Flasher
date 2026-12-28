@@ -10,18 +10,19 @@ The modem may show only its power light while the MediaTek USB preloader and Dow
 | Snapshot or unfinished backup only | Resume the same unit's backup if its identity is recorded; otherwise start a new full backup | No |
 | Required partition remains unreadable | Preserve logs and partial evidence; investigate the NAND fault | No |
 | Stored boot selection unreadable or ambiguous | Inspect `misc` read and preserve a backup; do not guess a slot | No |
-| No MediaTek USB arrival during a completed watch | Check direct data cable, power, host USB access and driver state | No |
+| Selected slot already has 5 or more recorded tries | Preserve the backup and inspect the boot record; the next boot may switch slots | No guided rootfs write |
+| No MediaTek serial port during a completed watch | Check direct data cable, power, host USB access and driver state; a driverless USB device may not appear in this watch | No |
 | Preloader or DA never accessible | Obtain unit-specific hardware evidence for an entry path | No software-only NAND access |
 
 ## Guided desktop flow
 
 1. On **Overview** or **Install OpenWrt**, select **The modem powers on but its OS does not boot**.
 2. Connect a direct USB data cable while modem power is off. Start **Identify device**, wait for **USB listener ready — power on now**, then connect modem power. The app searches USB IDs rather than assuming a fixed COM number.
-3. Check that the device identity and stored boot selection were read in the current USB session. The stored selection is a boot-record value, **not** proof that an OS is running.
+3. Check that the device identity, stored boot selection and selected slot's try count were read in the current USB session. The stored selection is a boot-record value, **not** proof that an OS is running. The preloader adds a try on the next boot and may switch slots at 6. A count of 5 or more, or an unreadable count, stops the no-boot guide because a USB rootfs write cannot reset `misc`.
 4. Use **Device backup** to capture the entire readable NAND. Keep the backup on a drive with adequate free space. A five-partition snapshot does not satisfy the rootfs write guard. An old partial backup without a recorded chip identity cannot be resumed safely.
 5. Select an image verified for this unit's chain, or restore a rootfs from its own complete backup. On the flash page, the no-boot guide offers only the stored boot slot. Review the exact target and typed confirmation. Wait for the write and read-back comparison.
 
-This procedure changes only the chosen rootfs partition. It does **not** change the boot selector in `misc`. The main **Boot slots** screen needs a running modem and SSH. The separate low-level USB `misc` writer is experimental and has no successful X28 hardware acceptance evidence, so it is not used to turn a failed no-boot case into a claimed recovery. X28 BROM or test-point entry is not documented and validated by this project. See the upstream [recovery notes](https://github.com/mralinp/zlt-x28-openwrt/blob/main/docs/RECOVERY.md).
+This procedure changes only the chosen rootfs partition. It does **not** change the boot selector or try count in `misc`. The main **Boot slots** screen needs a running modem and SSH. The separate low-level USB `misc` writer is experimental and has no successful X28 hardware acceptance evidence, so it is not used to turn a failed no-boot case into a claimed recovery. X28 BROM or test-point entry is not documented and validated by this project. See the upstream [recovery notes](https://github.com/mralinp/zlt-x28-openwrt/blob/main/docs/RECOVERY.md) and [boot-flow analysis](https://github.com/mralinp/zlt-x28-openwrt/blob/main/docs/research/slot-b-reuse.md).
 
 ## Evidence boundary
 

@@ -31,14 +31,16 @@ class IdentityTests(unittest.TestCase):
         self.assertEqual(device_info.read_state(d / "none"), {})
 
     def test_boot_selection_reads_all_four_misc_copies(self):
-        for slot, record in (("a", "0f0000000e000101"), ("b", "0e0001010f000101")):
+        for slot, tries, record in (("a", 0, "0f0000000e000101"), ("b", 2, "0e0001010f020101")):
             data = bytearray(b'\xff' * 0x100000)
             for k in range(4):
                 off = 0x800 + k * 0x40000
                 data[off:off + 16] = bytes.fromhex('00414230ffffffff' + record)
             self.assertEqual(device_info.selected_boot_slot(data), slot)
+            self.assertEqual(device_info.boot_selection(data), {'slot': slot, 'tries': tries})
             data[0x800 + 3 * 0x40000 + 8] ^= 1
             self.assertIsNone(device_info.selected_boot_slot(data))
+            self.assertIsNone(device_info.boot_selection(data))
         for data in (None, b'', b'\xff' * 0x100000):
             self.assertIsNone(device_info.selected_boot_slot(data))
 
