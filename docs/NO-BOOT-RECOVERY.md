@@ -39,3 +39,9 @@ This procedure changes only the chosen rootfs partition. It does **not** change 
 ## Evidence boundary
 
 Software tests can validate the decision path, identity checks, packaging and offline read-back classification. They cannot establish that a specific damaged board exposes preloader USB, that its NAND remains readable, or that a new USB `misc` write works. The expanded failure matrix is available in **Overview → OS does not boot → Failure scenarios**. This release was not tested by reflashing the owner's working recovered modem.
+
+### Offline hardware-route simulation
+
+Run `python3 tools/recovery/simulate_hardware_routes.py --scenario all` to exercise the guarded `misc` session engine against a synthetic 1 MiB boot record and fake Download Agent. The report models an acknowledged complete write, a complete write without acknowledgement, no change, a partial record, and a corrupt read-back. The latter four must stop with one write attempt and no automatic retry or reboot. It also distinguishes a simulated `0e8d:2000` Preloader enumeration from `0e8d:0003` BROM enumeration; a Reset-button instruction or a USB name alone does not establish a BROM handshake. The simulator makes no USB, SSH, NAND or GPIO calls and every result is marked `simulated_only` or `hardware_verified: false`.
+
+This completes the **offline software test** for both uncertain routes, not their hardware acceptance. A separate X28 DU test board or independently reviewable capture is needed for BROM entry (board revision, USB ID and successful protocol handshake) and for USB `misc` writing (same-unit backup, DA acknowledgement, complete independent read-back of all four records and a verified boot). Do not use the working router to manufacture this evidence.
