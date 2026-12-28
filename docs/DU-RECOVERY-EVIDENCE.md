@@ -8,6 +8,7 @@ This document records lessons from the owner's earlier X28 DU recovery session. 
 - The session later reached the preloader handshake and Download Agent stage 2. That distinguished an initial USB enumeration problem from a later NAND transfer problem; a failed GPT read alone did not prove that the DA connection had failed.
 - The successful recovery proceeded through a guarded NAND write and read-back, followed by a normal boot. The owner then reported Wi-Fi access and cellular internet. The current repository does not contain unit-specific NAND backups, identity data or private session logs.
 - Long rootfs reads had failed during that investigation. The recovery reader uses bounded 4 MiB pieces and preserves only fully read pieces on a failure; it does not turn a partial read into a valid backup.
+- The host disk can fill before a full verified backup and its archive finish. Check destination capacity before the USB session, then bind a new capture to the live chip identity before the first partition read. Do not combine a partial folder with data from another unit.
 
 ## Design and test consequences
 

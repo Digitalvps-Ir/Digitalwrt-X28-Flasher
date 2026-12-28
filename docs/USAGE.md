@@ -45,8 +45,8 @@ When finished, click **Disconnect**, then power-cycle the modem to boot normally
 ## Backup
 
 Choose a writable output folder, such as a new folder under Documents, and let the job finish. Do not use a protected application-install folder.
-The app reads partitions twice and checks their hashes.
-A stopped backup can be resumed by selecting the same folder. A partial run without the final archive checksum is not a finished backup.
+The app checks free host disk space before opening USB. The standard 1,022 MiB layout needs about 2.5 GiB free for the images, uncompressed archive, verification scratch space and a margin. Choose another drive if the selected folder is short on space. By default the app reads partitions twice and checks their hashes; disabling the second read reduces verification and scratch space.
+A stopped backup can be resumed by selecting the same folder **on the same physical modem**. New captures record chip identity before reading the first partition and reject a different modem. A legacy unfinished folder with `SHA256SUMS.partial` but no `chip-identity.json` cannot be resumed safely; start a new folder. Already sealed older archives remain readable. A partial run without the final archive checksum is not a finished backup.
 
 If a read repeatedly fails, **Allow an incomplete backup of optional partitions** (`--allow-incomplete` for `usb_backup.py`) can keep a readable prefix of `user_data`. The existing crash-log exception (`expdb`) still works without the option. Boot, firmware, device configuration, identity, calibration and unknown partitions must read in full. An empty read still fails. If another partition remains after a tolerated fault, power-cycle and resume with the same folder and option.
 

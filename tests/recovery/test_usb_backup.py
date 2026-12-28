@@ -50,6 +50,31 @@ class BackupTests(unittest.TestCase):
         link.connect.assert_not_called()
         self.assertEqual(want, hashlib.sha256(archive.read_bytes()).hexdigest())
 
+    def test_disk_preflight_counts_archive_scratch_and_resumed_images(self):
+        disk = lambda _: types.SimpleNamespace(free=300)
+        first = usb_backup.backup_capacity(self.out, self.parts, disk_usage=disk)
+        self.assertFalse(first['ready'])
+        self.assertEqual(first['backup_bytes'], 0x60)
+        image = self.out / 'images' / common.image_name(self.parts[0])
+        image.parent.mkdir()
+        image.write_bytes(b'a' * self.parts[0]['size'])
+        resumed = usb_backup.backup_capacity(self.out, self.parts, disk_usage=disk)
+        self.assertEqual(first['required_bytes'] - resumed['required_bytes'], self.parts[0]['size'])
+        single = usb_backup.backup_capacity(self.out, self.parts, verify=False, disk_usage=disk)
+        self.assertEqual(resumed['required_bytes'] - single['required_bytes'], self.parts[0]['size'])
+
+    def test_low_disk_stops_before_opening_usb(self):
+        layout = self.out / 'layout.txt'
+        layout.write_text(SMALL)
+        link = types.SimpleNamespace(connect=Mock())
+        out = self.out / 'new-backup'
+        with patch.dict(usb_backup.sys.modules, read_by_name=link), patch.object(usb_backup, 'LAYOUT', layout), \
+             patch.object(usb_backup, 'backup_capacity', return_value={'ready': False, 'required_bytes': 3 << 20, 'free_bytes': 1 << 20}), \
+             patch.object(usb_backup.sys, 'argv', ['usb_backup.py', '--out', str(out), '--loader', 'DA.bin']):
+            with self.assertRaisesRegex(SystemExit, 'not enough host disk space'):
+                usb_backup.main()
+        link.connect.assert_not_called()
+
     def test_disagreeing_reads_keep_nothing_for_that_partition(self):
         with self.assertRaisesRegex(RuntimeError, "disagree"):
             usb_backup.write_backup(self.out, self.parts, fake_read([], flaky="beta"), say=lambda *_: None)
@@ -155,6 +180,7 @@ class BackupTests(unittest.TestCase):
         layout.write_text('dev:    size   erasesize  name\nmtd0: 00000040 00040000 "user_data"\n')
         out = self.out / 'backup'
         mtk = Mock()
+        mtk.config = types.SimpleNamespace(hwcode=0x992, meid=b'\xab' * 16)
         link = types.SimpleNamespace(LIVE=mtk, connect=Mock(return_value=mtk), release=Mock(), problems=Mock())
 
         def short_read(readflash, part, path, **kw):
@@ -167,6 +193,17 @@ class BackupTests(unittest.TestCase):
             usb_backup.main()
         link.release.assert_called_once_with()
         self.assertTrue((out / 'ARCHIVE.sha256').is_file())
+        with tarfile.open(out / 'complete-captured-partitions.tar') as archive:
+            self.assertEqual(json.load(archive.extractfile(common.CHIP_IDENTITY)),
+                             {'hwcode': '0x992', 'meid': 'ab' * 16})
+
+    def test_incomplete_capture_cannot_resume_on_another_unit(self):
+        first = types.SimpleNamespace(hwcode=0x992, meid=b'\xab' * 16)
+        other = types.SimpleNamespace(hwcode=0x992, meid=b'\xcd' * 16)
+        usb_backup.save_snapshot_chip(self.out, first)
+        (self.out / usb_backup.PARTIAL).write_text('partial\n')
+        with self.assertRaisesRegex(ValueError, 'another unit'):
+            usb_backup.save_snapshot_chip(self.out, other)
 
     def test_best_effort_zero_bytes_read_raises(self):
         parts = common.parse_mtd('dev:    size   erasesize  name\nmtd0: 00000040 00040000 "user_data"\n')

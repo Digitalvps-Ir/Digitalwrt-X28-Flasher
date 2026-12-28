@@ -423,6 +423,13 @@ class App:
         import da_file
         return str((params or {}).get("loader") or da_file.pick(self.config().get("loader")))
 
+    def backup_space(self, folder, verify=True):
+        if not str(folder or '').strip():
+            raise ValueError('choose a backup folder first')
+        import usb_backup
+        from common import parse_mtd
+        return usb_backup.backup_capacity(folder, parse_mtd(usb_backup.LAYOUT.read_text()), verify=verify)
+
     def start_job(self, action, params):
         with self.lock:
             if self.current and self.current.code is None:
@@ -434,6 +441,10 @@ class App:
                 self.config().set("loader", loader)
             if action == "backup" and (out := str(params.get("out") or "").strip()):
                 params = {**params, "out": str(Path(out).expanduser().resolve())}  # The USB session has a different working directory.
+                space = self.backup_space(params['out'], verify=params.get('twice') is not False)
+                if not space['ready']:
+                    raise ValueError(f"not enough host disk space before USB connection: need {space['required_bytes'] >> 20} MiB free, "
+                                     f"have {space['free_bytes'] >> 20} MiB; choose another backup folder")
             argv = build_command(self.fl, action, params, loader)
             if action == "backup":
                 self.config().set("backup", params["out"])
@@ -677,6 +688,8 @@ def make_handler(app):
                 if path == ["api", "check_backup"]:
                     import wizard
                     return self.reply(200, {"problem": wizard.backup_problem(str(data.get("path") or ""))})
+                if path == ["api", "backup-space"]:
+                    return self.reply(200, app.backup_space(data.get("path"), verify=data.get("twice") is not False))
                 if path == ["api", "pick"]:
                     return self.reply(200, {"path": pick_path(data.get("kind"), str(data.get("prompt") or "Choose"))})
                 if path == ["api", "restart"]:  # after the install: run again inside the mtkclient venv, same port and token, so the page just reconnects

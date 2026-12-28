@@ -288,6 +288,24 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.call("POST", "/api/du-monitor", headers, b'{"on":false}')[0], 200)
         self.assertFalse(self.app.du_monitor.status()["active"])
 
+    def test_backup_space_requires_session_and_blocks_low_disk_before_usb(self):
+        self.assertEqual(self.call('POST', '/api/backup-space')[0], 403)
+        headers = {'Cookie': f'x28={self.app.token}', 'Origin': f'http://127.0.0.1:{self.app.port}', 'Content-Type': 'application/json'}
+        with unittest.mock.patch.object(self.app, 'backup_space', return_value={'ready': False, 'required_bytes': 3 << 20, 'free_bytes': 1 << 20}) as capacity:
+            status, body, _ = self.call('POST', '/api/backup-space', headers, b'{"path":"D:/backup","twice":true}')
+            self.assertEqual(status, 200)
+            self.assertFalse(json.loads(body)['ready'])
+            capacity.assert_called_once_with('D:/backup', verify=True)
+        with tempfile.TemporaryDirectory() as folder:
+            loader = Path(folder) / 'DA_BR.bin'
+            loader.write_bytes(b'da')
+            with unittest.mock.patch.object(self.app, 'loader_path', return_value=str(loader)), \
+                 unittest.mock.patch.object(self.app, 'config', return_value=types.SimpleNamespace(set=lambda *_: None)), \
+                 unittest.mock.patch.object(self.app, 'backup_space', return_value={'ready': False, 'required_bytes': 3 << 20, 'free_bytes': 1 << 20}):
+                with self.assertRaisesRegex(ValueError, 'not enough host disk space'):
+                    self.app.start_job('backup', {'out': folder})
+        self.assertIsNone(self.app.session)
+
     def test_new_usb_session_drops_the_previous_device_identity(self):
         self.app.info = {"hwcode": 2450, "meid": "previous-unit"}
         with tempfile.TemporaryDirectory() as folder, \

@@ -11,12 +11,13 @@ unpowered when this starts; plug it in when mtkclient is waiting. Nothing is wri
 import argparse
 import json
 import os
+import shutil
 import sys
 import tarfile
 import time
 from pathlib import Path
 
-from common import CHIP_IDENTITY, SLOT_B_SNAPSHOT, chip_identity, fmt_eta, image_name, parse_mtd, sha256_file
+from common import CHIP_IDENTITY, chip_identity, fmt_eta, image_name, parse_mtd, sha256_file
 
 LAYOUT = Path(__file__).with_name("x28-mtd.txt")
 PARTIAL = "SHA256SUMS.partial"
@@ -26,6 +27,32 @@ BEST_EFFORT = frozenset({"expdb"})  # Crash logs; see #284.
 # Add only partitions verified not to hold firmware, settings needed to boot, or device identity/calibration.
 OPTIONAL_PARTITIONS = BEST_EFFORT | {"user_data"}  # User storage may contain data the owner wants to keep.
 CHUNK = 4 << 20  # one 20 MiB READ-FLASH came back at 18 MiB on this DA, twice; small reads also show which piece fails
+SPACE_MARGIN = 64 << 20
+
+
+def backup_capacity(out, parts, verify=True, disk_usage=shutil.disk_usage):
+    """Conservative host-space preflight; never opens the modem or trusts a partial checksum.
+
+    The uncompressed archive duplicates the captured images. One partition's
+    verification copy can exist at the same time. Existing image bytes reduce
+    the additional allocation needed for a resumed folder, but are not taken
+    as proof of backup integrity.
+    """
+    out = Path(out).expanduser().resolve()
+    probe = out
+    while not probe.exists():
+        probe = probe.parent
+    total = sum(p['size'] for p in parts)
+    existing = 0
+    for part in parts:
+        image = out / 'images' / image_name(part)
+        if image.is_file() and not image.is_symlink():
+            existing += min(image.stat().st_size, part['size'])
+    scratch = max((p['size'] for p in parts), default=0) if verify else 0
+    required = total - existing + total + scratch + SPACE_MARGIN + (4 << 20)
+    free = disk_usage(probe).free
+    return {'free_bytes': free, 'required_bytes': required, 'shortfall_bytes': max(0, required - free),
+            'ready': free >= required, 'backup_bytes': total}
 
 
 def read_chunked(readflash, part, path, chunk=CHUNK, say=print, clock=time.monotonic):
@@ -127,14 +154,14 @@ def write_backup(out, parts, read, verify=True, say=print, *, allow_incomplete=F
 
 
 def save_snapshot_chip(out, config):
-    """Bind a slot B snapshot before recording any partition, including when the GUI reuses a connection."""
+    """Bind every new capture to one physical unit before recording a partition."""
     path = out / CHIP_IDENTITY
     chip = chip_identity(config.hwcode, config.meid)
     if path.exists():
         if json.loads(path.read_text()) != chip:
-            raise ValueError('this snapshot belongs to another unit; choose a new folder')
+            raise ValueError('this backup folder belongs to another unit; choose a new folder')
     elif (out / PARTIAL).exists():
-        raise ValueError('unfinished snapshot has no recorded chip identity; choose a new folder')
+        raise ValueError('unfinished backup has no recorded chip identity; choose a new folder')
     else:
         path.write_text(json.dumps(chip))
 
@@ -188,13 +215,16 @@ def main():
     print(f"{len(parts)} partitions, {sum(p['size'] for p in parts) / 2**20:.0f} MiB"
           f"{'' if args.no_verify else ', each read twice'}; writing to {out}")
     out.mkdir(parents=True, exist_ok=True, mode=0o700)
+    capacity = backup_capacity(out, parts, verify=not args.no_verify)
+    if not capacity['ready']:
+        sys.exit(f"not enough host disk space before USB connection: need {capacity['required_bytes'] >> 20} MiB free, "
+                 f"have {capacity['free_bytes'] >> 20} MiB; choose another backup folder")
     import read_by_name  # re-runs this script under the mtkclient venv when not frozen
     os.chdir(out)  # mtkclient drops its hwparam/state files in the working directory
     mtk = read_by_name.connect(out, loader)
     read_failed = False
     try:
-        if args.only and {p['name'] for p in parts} == set(SLOT_B_SNAPSHOT):
-            save_snapshot_chip(out, mtk.config)
+        save_snapshot_chip(out, mtk.config)
 
         def read(p, path):
             nonlocal read_failed

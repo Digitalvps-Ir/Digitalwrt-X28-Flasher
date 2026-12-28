@@ -453,7 +453,7 @@ function viewBackup() {
     i = st.info,
     rows = (i && i.table) || [];
   if (state.pw) return powerWizard();
-  return `${head("Device backup", "Reads every partition twice and keeps it only if both reads agree. Nothing is written to the board. The same folder resumes an unfinished backup.")}
+  return `${head("Device backup", "Reads every partition and, with verification enabled, compares two independent reads. Nothing is written to the board. The same folder resumes an unfinished backup.")}
   <div class="box" style="padding:18px;display:grid;gap:14px;max-width:760px">
     <label class="f"><span class="lbl">Save the backup in</span><span style="display:flex;gap:8px"><input type="text" id="bk-out" value="${esc(st.backup_out)}"><button type="button" class="btn" data-act="browse" data-target="bk-out" data-kind="folder" style="flex:none;height:40px">Browse…</button></span></label>
     ${
@@ -465,6 +465,7 @@ function viewBackup() {
     <label class="chk"><input class="sw" type="checkbox" id="bk-twice" checked><span>Read every partition twice (about twice as long, recommended)</span></label>
     <label class="chk"><input class="sw" type="checkbox" id="bk-incomplete" ${running ? "disabled" : ""} ${running && state.job.allow_incomplete ? "checked" : ""}><span>Allow an incomplete backup of optional partitions. Unread user data will not be recoverable from this backup.</span></label>
     ${st.backup_resume ? `<div class="mut">The last unfinished backup is selected. Keep this folder to resume it.</div>` : ""}
+    <div id="bk-space" role="status" aria-live="polite"></div>
     <div><button class="primary" data-act="backup" ${busy() ? "disabled" : ""}>Start backup</button></div>
   </div>
   ${state.job && state.job.kind === "backup" ? consoleHtml() : ""}
@@ -595,7 +596,7 @@ const RISK = {
     "Stock SSH access",
     "Uses a complete verified backup from this unit for a different boot chain. A quick five-partition snapshot is available only for the reference chain. It builds a key-only SSH image, rehearses, then writes only the overlay tail of rootfs_b.",
     [
-      "The modem is idle and stays on stable power; the snapshot is read just before the write",
+      "The backup must belong to this unit; the tool checks the live guard partitions before writing",
       "I will keep the modem powered and the USB cable connected until it finishes",
     ],
   ],
@@ -893,13 +894,30 @@ document.addEventListener("click", async (e) => {
     stopAutoMonitor();
     return go("home");
   }
-  if (a === "backup")
-    return openPower("backup", {
+  if (a === "backup") {
+    const params = {
       out: $("#bk-out").value,
       loader: $("#bk-loader")?.value,
       twice: $("#bk-twice").checked,
       allow_incomplete: $("#bk-incomplete").checked,
-    });
+    };
+    const status = $("#bk-space");
+    try {
+      const space = await api("/api/backup-space", { path: params.out, twice: params.twice });
+      if (!space.ready) {
+        status.className = "warn";
+        status.textContent = `Not enough space in that backup location: need about ${fmt(space.required_bytes)} free, have ${fmt(space.free_bytes)}. Choose another folder before connecting the modem.`;
+        return;
+      }
+      status.textContent = "";
+      status.className = "";
+      return openPower("backup", params);
+    } catch (er) {
+      status.className = "warn";
+      status.textContent = er.message;
+      return;
+    }
+  }
   if (a === "bd-beta") {
     state.bdBeta = t.checked;
     return drawView();

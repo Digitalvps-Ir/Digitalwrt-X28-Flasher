@@ -37,7 +37,7 @@ Get the packages and matching `SHA256SUMS-*.txt` from the [latest release](https
 
 ## First use
 
-The **Guided recovery** card on Overview suggests the next reviewable step from the current USB session and latest diagnostic stage. It distinguishes a host USB error, a successful DA handshake followed by a failed NAND table read, and a stopped transfer. A successful Identify or Backup keeps the USB session open for the next action. The card never starts a write or skips its checks. Connection triage can be quick; a full NAND backup, image build and verified write have no fixed minutes-long completion time.
+The **Guided recovery** card on Overview suggests the next reviewable step from the current USB session and latest diagnostic stage. It distinguishes a host USB error, a successful DA handshake followed by a failed NAND table read, and a stopped transfer. A successful Identify or Backup keeps the USB session open for the next action. The card never starts a write or skips its checks. Backup checks host disk capacity before opening USB and binds a new capture to the modem's chip identity. Connection triage can be quick; a full NAND backup, image build and verified write have no fixed minutes-long completion time.
 
 1. Keep the modem's firmware files and backups outside the application folder in a private location.
 2. Connect a direct USB **data** cable to the modem, leaving modem power off. Open **Overview → Identify device**.
