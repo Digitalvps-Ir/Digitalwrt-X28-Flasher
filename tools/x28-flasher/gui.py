@@ -31,7 +31,7 @@ STATIC = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
     **{f"/{name}.mjs": (f"{name}.mjs", "text/javascript; charset=utf-8")
-       for name in ("app", "flash-view", "html", "release-view")},
+       for name in ("app", "flash-view", "html", "release-view", "recovery-path")},
     "/fonts/inter.woff2": ("fonts/inter.woff2", "font/woff2"),
     "/fonts/jetbrains-mono.woff2": ("fonts/jetbrains-mono.woff2", "font/woff2"),
 }
@@ -400,6 +400,8 @@ class App:
 
     def new_session(self, loader, poll_profile="auto"):
         fl = self.fl
+        # A previous identification must never be shown as the identity of a new USB arrival.
+        self.info = None
         sock = str(RUN_FILE.parent / f"session-{secrets.token_hex(8)}.sock")
         argv = [sys.executable, "session", "--sock", sock, "--loader", loader] if fl.FROZEN else \
             [str(fl.VENV_PY), str(Path(fl.__file__).resolve()), "session", "--sock", sock, "--loader", loader]
@@ -529,7 +531,9 @@ class App:
         return {"version": app_version(), "frozen": fl.FROZEN, "setup": setup, "ports": ports, "loader": {"path": loader, "ok": Path(loader).is_file()},
                 "backup_out": saved_backup if resume else str(fl.default_backup_dir()), "backup_resume": resume,
                 "backup_dir": saved_backup or str(DEFAULT_BACKUP),
-                "images": images, "info": self.info, "build": self.build_inputs(), "uart": self.uart_status(),
+                "images": images, "info": self.info,
+                "info_current": bool(self.info and self.session and self.session.connected and not self.session.closing and self.session.code is None),
+                "build": self.build_inputs(), "uart": self.uart_status(),
                 "session": {"state": "connected" if self.session.connected else "connecting"}
                 if self.session and not self.session.closing and self.session.code is None else None,
                 "job": job.summary() if job else None}

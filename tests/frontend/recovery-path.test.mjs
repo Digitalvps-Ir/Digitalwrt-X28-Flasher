@@ -1,0 +1,37 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { recoveryStep } from "../../tools/x28-flasher/gui/recovery-path.mjs";
+
+const base = () => ({
+  setup: { restart: false }, loader: { ok: true },
+  info: null, info_current: false, session: null,
+  build: { backups: [] }, backup_resume: false, job: null,
+});
+
+test("the guide never calls a stale, disconnected identity current", () => {
+  const st = { ...base(), info: { hwcode: 2450 } };
+  assert.equal(recoveryStep(st).action, "connect");
+  st.info_current = true;
+  assert.equal(recoveryStep(st).screen, "backup");
+});
+
+test("a failed NAND table read after DA recommends inspection, not a driver change", () => {
+  const st = base();
+  assert.equal(recoveryStep(st, { result: { code: "NAND_TABLE_UNAVAILABLE" } }).screen, "read");
+  assert.equal(recoveryStep(st, { result: { code: "USB_BACKEND", advice: "Host error" } }).action, "du-diagnostics");
+  assert.equal(recoveryStep(st, { result: { code: "DA_REACHED" } }).action, "connect");
+  assert.equal(recoveryStep(st, { result: { code: "HANDSHAKE_TIMEOUT" } }).action, "connect");
+});
+
+test("a partial backup resumes in the same folder and a running job has no competing action", () => {
+  const st = { ...base(), backup_resume: true, info_current: true };
+  assert.equal(recoveryStep(st).screen, "backup");
+  assert.equal(recoveryStep(st, { result: { code: "TRANSFER_INTERRUPTED" } }).screen, "backup");
+  st.job = { running: true };
+  assert.equal(recoveryStep(st).action, undefined);
+});
+
+test("a listed backup leads to source review, never straight to writing", () => {
+  const st = { ...base(), info_current: true, build: { backups: ["capture"] } };
+  assert.equal(recoveryStep(st).screen, "build");
+});

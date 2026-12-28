@@ -1,6 +1,7 @@
 import { consoleHtml, esc, head, optionList } from "./html.mjs";
 import { renderFlashForm } from "./flash-view.mjs";
 import { renderReleaseView } from "./release-view.mjs";
+import { recoveryStep } from "./recovery-path.mjs";
 
 const $ = (s) => document.querySelector(s);
 const ICON = {
@@ -138,7 +139,7 @@ function drawSide() {
   let h;
   if (i) {
     const tc = i.target_config || {};
-    h = `<div style="display:flex;align-items:center;gap:10px"><span class="dot" style="background:var(--ok)"></span><b style="font-size:15px">X28 DU identified</b></div>
+    h = `<div style="display:flex;align-items:center;gap:10px"><span class="dot" style="background:var(${state.st.info_current ? "--ok" : "--warn"})"></span><b style="font-size:15px">${state.st.info_current ? "X28 DU identified" : "Last observed device · reconnect to confirm"}</b></div>
     <dl>
       <dt class="mut">Hardware ID</dt><dd class="mono">${i.hwcode != null ? "0x" + Number(i.hwcode).toString(16) : "?"}</dd>
       <dt class="mut">MEID</dt><dd class="mono" style="font-size:11.5px">${esc(i.meid || "?")}</dd>
@@ -216,8 +217,8 @@ function drawConsole() {
   }
 }
 const doneHint = (j) =>
-  j.kind === "identify" || j.kind === "backup"
-    ? "Power-cycle the board before the next step."
+  j.code === 0 && (j.kind === "identify" || j.kind === "backup")
+    ? "If the USB session remains connected, the next action reuses it. Power-cycle only when the app asks, or to boot after disconnecting."
     : "";
 
 function watch({ id, kind, allow_incomplete }) {
@@ -324,9 +325,23 @@ function duPanel() {
     </div>` : ""}
   </div>`;
 }
+function recoveryPanel() {
+  const step = recoveryStep(state.st, state.duDiagnostics);
+  const control = step.action
+    ? `<button class="primary" data-act="${step.action}" ${busy() ? "disabled" : ""}>${esc(step.label)}</button>`
+    : step.screen
+      ? `<button class="primary" data-go="${step.screen}" ${busy() ? "disabled" : ""}>${esc(step.label)}</button>`
+      : "";
+  return `<section class="box recovery-path" aria-label="Guided recovery path">
+    <div><small class="recovery-eyebrow">GUIDED RECOVERY · X28 DU</small><h2>${esc(step.title)}</h2><p class="mut">${esc(step.detail)}</p>
+    <p class="mut" style="margin-bottom:0">Connection checks may be quick. A full NAND backup, image build and verified write take as long as this unit and host need.</p></div>
+    ${control ? `<div class="recovery-control">${control}</div>` : ""}
+  </section>`;
+}
 function viewHome() {
   const i = state.st && state.st.info;
   return `${head("X28 DU recovery workspace", i ? "Device identified. Verify its backup and choose the next recovery step." : "Identify the modem, inspect the USB path, then choose a recovery step.")}
+  ${recoveryPanel()}
   ${setupPanel()}
   ${duPanel()}
   <div class="grid3">${MENU.map(([id, label, desc]) => {
@@ -578,7 +593,7 @@ const RISK = {
   ],
   access: [
     "Stock SSH access",
-    "Reads a fresh snapshot of slot B from the modem (about 130 MiB), builds a key-only SSH image from it, rehearses, then writes it. Only the overlay tail of rootfs_b changes.",
+    "Uses a complete verified backup from this unit for a different boot chain. A quick five-partition snapshot is available only for the reference chain. It builds a key-only SSH image, rehearses, then writes only the overlay tail of rootfs_b.",
     [
       "The modem is idle and stays on stable power; the snapshot is read just before the write",
       "I will keep the modem powered and the USB cable connected until it finishes",
@@ -1019,6 +1034,8 @@ document.addEventListener("submit", async (e) => {
 });
 (async () => {
   await refresh();
+  try { state.duDiagnostics = await api("/api/du-diagnostics"); }
+  catch { /* The main page still works when host diagnostics are unavailable. */ }
   const j = state.st.job; // the server holds the job: a reloaded page picks a running one up again
   if (j && j.running) {
     state.screen = jobScreen(j.kind);

@@ -80,7 +80,7 @@ Plain A/B flashes validate the input image and write source, then read the targe
 They do **not** require the existing target to match the old backup or compare all neighbouring partitions. Some recovery/base-image tools retain additional checks.
 A rehearsal is optional, not an automatic dry run before every flash. The tools do not retry or reboot the modem automatically.
 
-An image flash checks the boot chain against the verified backup. For a unit whose chain differs from the reference unit, both slots must carry matching boot-chain images and the stock kernel must be `4.19.205`. The image must come from **Build from my backup** using that exact backup; the app checks `built-from.json` and refuses a generic release download. A rootfs flash passing these checks does not authorize a `misc` session or stock Root access on that variant: those paths retain reference-unit guards. Never override a failed guard.
+An image flash checks the boot chain against the verified backup. For a unit whose chain differs from the reference unit, both slots must carry matching boot-chain images and the stock kernel must be `4.19.205`. The image must come from **Build from my backup** using that exact backup; the app checks `built-from.json` and refuses a generic release download. Stock Root access on that variant also requires a complete verified backup. Boot order over SSH reads that unit's own `misc` record; the separate low-level USB `misc` write route remains experimental. Never override a failed guard.
 
 A stopped write is not a successful flash. Keep its run folder and logs; follow the [troubleshooting notes](#troubleshooting) rather than retrying blindly.
 

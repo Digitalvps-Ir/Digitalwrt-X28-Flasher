@@ -57,6 +57,8 @@ class DiagnosticsTests(unittest.TestCase):
         result = du_diagnostics.classify(["USB enumeration: Operation not supported", "Successfully booted to Download Agent", "stage 2"])
         self.assertEqual(result["code"], "DA_REACHED")
         self.assertEqual(du_diagnostics.classify(["stage 2", "USB pipe error"])["code"], "TRANSFER_INTERRUPTED")
+        self.assertEqual(du_diagnostics.classify(["Successfully booted to Download Agent", "stage 2", "GPT read failed"])["code"], "NAND_TABLE_UNAVAILABLE")
+        self.assertEqual(du_diagnostics.classify(["GPT read failed", "Successfully booted to Download Agent"])["code"], "DA_REACHED")
 
     def test_failure_stages(self):
         cases = {

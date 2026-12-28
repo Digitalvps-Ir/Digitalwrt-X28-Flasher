@@ -38,6 +38,9 @@ def classify(lines):
     transfer_pos = max((text.rfind(marker) for marker in ("pipe error", "short read")), default=-1)
     if transfer_pos > da_pos:
         return {"stage": "transfer", "code": "TRANSFER_INTERRUPTED", "advice": "A transfer stopped after connection. Preserve the run log and verify completed chunks before any write or retry."}
+    gpt = re.search(r"(?:gpt|partition table)[^\n]{0,100}(?:error|failed|not found|unsupported|invalid)", text)
+    if da_pos >= 0 and gpt and gpt.start() > da_pos:
+        return {"stage": "nand", "code": "NAND_TABLE_UNAVAILABLE", "advice": "The download agent was reached; a partition-table read failed afterward. Keep this connection and inspect the named-partition read path. Do not treat this as a handshake or driver failure."}
     if da_pos >= 0:
         return {"stage": "da", "code": "DA_REACHED", "advice": "The USB handshake reached the download agent. Check the exact NAND command and its read-back result before changing drivers."}
     if "usb enumeration" in text and ("operation not supported" in text or "not supported" in text):

@@ -288,13 +288,22 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.call("POST", "/api/du-monitor", headers, b'{"on":false}')[0], 200)
         self.assertFalse(self.app.du_monitor.status()["active"])
 
+    def test_new_usb_session_drops_the_previous_device_identity(self):
+        self.app.info = {"hwcode": 2450, "meid": "previous-unit"}
+        with tempfile.TemporaryDirectory() as folder, \
+             unittest.mock.patch.object(gui, "RUN_FILE", Path(folder) / "running.json"), \
+             unittest.mock.patch.object(gui, "SessionLink", return_value=types.SimpleNamespace()) as link:
+            self.app.new_session("DA_BR.bin")
+        self.assertIsNone(self.app.info)
+        self.assertTrue(link.called)
+
     def test_frontend_assets_require_login_and_have_browser_content_types(self):
         cookie = {"Cookie": f"x28={self.app.token}"}
         _, index, _ = self.call("GET", "/", cookie)
         self.assertIn(b'<script type="module" src="/app.mjs">', index)
         self.assertIn(b'href="/styles.css"', index)
         for path, content_type in (("/app.mjs", "text/javascript"), ("/flash-view.mjs", "text/javascript"),
-                                   ("/release-view.mjs", "text/javascript"), ("/html.mjs", "text/javascript"),
+                                   ("/release-view.mjs", "text/javascript"), ("/recovery-path.mjs", "text/javascript"), ("/html.mjs", "text/javascript"),
                                    ("/styles.css", "text/css")):
             with self.subTest(path=path):
                 self.assertEqual(self.call("GET", path)[0], 403)
