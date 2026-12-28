@@ -208,7 +208,11 @@ class BackupStateTests(unittest.TestCase):
                  unittest.mock.patch.object(app, 'loader_path', return_value='loader'), \
                  unittest.mock.patch.object(app, 'build_inputs', return_value={}):
                 self.assertEqual(app.state()['backup_out'], str(out))
+                self.assertFalse(app.state()['backup_resume'])
+                self.assertIn('no recorded chip identity', app.state()['backup_resume_problem'])
+                (out / 'chip-identity.json').write_text(json.dumps({'hwcode': '0x992', 'meid': 'ab' * 16}))
                 self.assertTrue(app.state()['backup_resume'])
+                self.assertIsNone(app.state()['backup_resume_problem'])
                 (out / 'ARCHIVE.sha256').touch()
                 self.assertEqual(app.state()['backup_out'], str(out / 'new'))
                 self.assertFalse(app.state()['backup_resume'])
@@ -295,7 +299,11 @@ class ServerTests(unittest.TestCase):
             status, body, _ = self.call('POST', '/api/backup-space', headers, b'{"path":"D:/backup","twice":true}')
             self.assertEqual(status, 200)
             self.assertFalse(json.loads(body)['ready'])
-            capacity.assert_called_once_with('D:/backup', verify=True)
+            capacity.assert_called_once_with('D:/backup', verify=True, allow_incomplete=False)
+        with unittest.mock.patch.object(self.app, 'backup_space', return_value={'ready': True}) as capacity:
+            self.assertEqual(self.call('POST', '/api/backup-space', headers,
+                                       b'{"path":"D:/backup","twice":false,"allow_incomplete":true}')[0], 200)
+            capacity.assert_called_once_with('D:/backup', verify=False, allow_incomplete=True)
         with tempfile.TemporaryDirectory() as folder:
             loader = Path(folder) / 'DA_BR.bin'
             loader.write_bytes(b'da')
@@ -305,6 +313,13 @@ class ServerTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'not enough host disk space'):
                     self.app.start_job('backup', {'out': folder})
         self.assertIsNone(self.app.session)
+
+    def test_backup_resume_warning_and_preflight_match_the_folder(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder)
+            (out / 'SHA256SUMS.partial').write_text('unfinished\n')
+            with self.assertRaisesRegex(ValueError, 'no recorded chip identity'):
+                self.app.backup_space(out)
 
     def test_new_usb_session_drops_the_previous_device_identity(self):
         self.app.info = {"hwcode": 2450, "meid": "previous-unit"}

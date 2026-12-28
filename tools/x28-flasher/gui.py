@@ -423,11 +423,13 @@ class App:
         import da_file
         return str((params or {}).get("loader") or da_file.pick(self.config().get("loader")))
 
-    def backup_space(self, folder, verify=True):
+    def backup_space(self, folder, verify=True, allow_incomplete=False):
         if not str(folder or '').strip():
             raise ValueError('choose a backup folder first')
         import usb_backup
         from common import parse_mtd
+        if problem := usb_backup.backup_destination_problem(folder, allow_incomplete=allow_incomplete):
+            raise ValueError(problem)
         return usb_backup.backup_capacity(folder, parse_mtd(usb_backup.LAYOUT.read_text()), verify=verify)
 
     def start_job(self, action, params):
@@ -441,7 +443,8 @@ class App:
                 self.config().set("loader", loader)
             if action == "backup" and (out := str(params.get("out") or "").strip()):
                 params = {**params, "out": str(Path(out).expanduser().resolve())}  # The USB session has a different working directory.
-                space = self.backup_space(params['out'], verify=params.get('twice') is not False)
+                space = self.backup_space(params['out'], verify=params.get('twice') is not False,
+                                          allow_incomplete=params.get('allow_incomplete') is True)
                 if not space['ready']:
                     raise ValueError(f"not enough host disk space before USB connection: need {space['required_bytes'] >> 20} MiB free, "
                                      f"have {space['free_bytes'] >> 20} MiB; choose another backup folder")
@@ -537,10 +540,16 @@ class App:
         setup = {"mtkclient": fl.FROZEN or fl.VENV_PY.exists(), "restart": not in_venv and fl.VENV_PY.exists(), "libusb": fl.FROZEN or have_libusb(), "usbdk": have_usbdk(),
                  "python": bool(fl.FROZEN or find_python()), "brew": bool(find_brew()), "mac": sys.platform == "darwin"}
         saved_backup = self.config().get("backup")
-        resume = bool(saved_backup and (Path(saved_backup) / "SHA256SUMS.partial").is_file()
-                      and not (Path(saved_backup) / "ARCHIVE.sha256").is_file())
+        resume_candidate = bool(saved_backup and (Path(saved_backup) / "SHA256SUMS.partial").is_file()
+                                and not (Path(saved_backup) / "ARCHIVE.sha256").is_file())
+        resume_problem = None
+        if resume_candidate:
+            import usb_backup
+            resume_problem = usb_backup.backup_destination_problem(saved_backup)
+        resume = resume_candidate and not resume_problem
         return {"version": app_version(), "frozen": fl.FROZEN, "setup": setup, "ports": ports, "loader": {"path": loader, "ok": Path(loader).is_file()},
-                "backup_out": saved_backup if resume else str(fl.default_backup_dir()), "backup_resume": resume,
+                "backup_out": saved_backup if resume_candidate else str(fl.default_backup_dir()), "backup_resume": resume,
+                "backup_resume_problem": resume_problem,
                 "backup_dir": saved_backup or str(DEFAULT_BACKUP),
                 "images": images, "info": self.info,
                 "info_current": bool(self.info and self.session and self.session.connected and not self.session.closing and self.session.code is None),
@@ -689,7 +698,8 @@ def make_handler(app):
                     import wizard
                     return self.reply(200, {"problem": wizard.backup_problem(str(data.get("path") or ""))})
                 if path == ["api", "backup-space"]:
-                    return self.reply(200, app.backup_space(data.get("path"), verify=data.get("twice") is not False))
+                    return self.reply(200, app.backup_space(data.get("path"), verify=data.get("twice") is not False,
+                                                            allow_incomplete=data.get("allow_incomplete") is True))
                 if path == ["api", "pick"]:
                     return self.reply(200, {"path": pick_path(data.get("kind"), str(data.get("prompt") or "Choose"))})
                 if path == ["api", "restart"]:  # after the install: run again inside the mtkclient venv, same port and token, so the page just reconnects

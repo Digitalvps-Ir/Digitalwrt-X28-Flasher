@@ -75,6 +75,39 @@ class BackupTests(unittest.TestCase):
                 usb_backup.main()
         link.connect.assert_not_called()
 
+    def test_resume_preflight_rejects_legacy_and_mismatched_folders_before_usb(self):
+        out = self.out / 'resume'
+        out.mkdir()
+        (out / usb_backup.PARTIAL).write_text('unfinished\n')
+        self.assertIn('no recorded chip identity', usb_backup.backup_destination_problem(out))
+        identity = out / common.CHIP_IDENTITY
+        identity.write_text('{bad json')
+        self.assertIn('invalid chip identity', usb_backup.backup_destination_problem(out))
+        identity.write_text(json.dumps({'hwcode': '0x992', 'meid': 'ab' * 16}))
+        self.assertIsNone(usb_backup.backup_destination_problem(out))
+        (out / usb_backup.DEGRADED).write_text(json.dumps({'user_data': {'read': 1, 'size': 2}}))
+        self.assertIn('enable incomplete backup', usb_backup.backup_destination_problem(out))
+        self.assertIsNone(usb_backup.backup_destination_problem(out, allow_incomplete=True))
+        (out / usb_backup.DEGRADED).unlink()
+        (out / 'SNAPSHOT.json').write_text(json.dumps({'partitions': ['alpha']}))
+        self.assertIn('different snapshot selection', usb_backup.backup_destination_problem(out))
+        self.assertIsNone(usb_backup.backup_destination_problem(out, only=['alpha']))
+        (out / 'ARCHIVE.sha256').write_text('sealed')
+        self.assertIn('sealed backup', usb_backup.backup_destination_problem(out))
+
+    def test_cli_rejects_legacy_partial_before_opening_usb(self):
+        layout = self.out / 'layout.txt'
+        layout.write_text(SMALL)
+        out = self.out / 'legacy'
+        out.mkdir()
+        (out / usb_backup.PARTIAL).write_text('unfinished\n')
+        link = types.SimpleNamespace(connect=Mock())
+        with patch.dict(usb_backup.sys.modules, read_by_name=link), patch.object(usb_backup, 'LAYOUT', layout), \
+             patch.object(usb_backup.sys, 'argv', ['usb_backup.py', '--out', str(out), '--loader', 'DA.bin']):
+            with self.assertRaisesRegex(SystemExit, 'no recorded chip identity'):
+                usb_backup.main()
+        link.connect.assert_not_called()
+
     def test_disagreeing_reads_keep_nothing_for_that_partition(self):
         with self.assertRaisesRegex(RuntimeError, "disagree"):
             usb_backup.write_backup(self.out, self.parts, fake_read([], flaky="beta"), say=lambda *_: None)

@@ -465,6 +465,7 @@ function viewBackup() {
     <label class="chk"><input class="sw" type="checkbox" id="bk-twice" checked><span>Read every partition twice (about twice as long, recommended)</span></label>
     <label class="chk"><input class="sw" type="checkbox" id="bk-incomplete" ${running ? "disabled" : ""} ${running && state.job.allow_incomplete ? "checked" : ""}><span>Allow an incomplete backup of optional partitions. Unread user data will not be recoverable from this backup.</span></label>
     ${st.backup_resume ? `<div class="mut">The last unfinished backup is selected. Keep this folder to resume it.</div>` : ""}
+    ${st.backup_resume_problem ? `<div class="warn" role="alert">${esc(st.backup_resume_problem)}</div>` : ""}
     <div id="bk-space" role="status" aria-live="polite"></div>
     <div><button class="primary" data-act="backup" ${busy() ? "disabled" : ""}>Start backup</button></div>
   </div>
@@ -903,7 +904,7 @@ document.addEventListener("click", async (e) => {
     };
     const status = $("#bk-space");
     try {
-      const space = await api("/api/backup-space", { path: params.out, twice: params.twice });
+      const space = await api("/api/backup-space", { path: params.out, twice: params.twice, allow_incomplete: params.allow_incomplete });
       if (!space.ready) {
         status.className = "warn";
         status.textContent = `Not enough space in that backup location: need about ${fmt(space.required_bytes)} free, have ${fmt(space.free_bytes)}. Choose another folder before connecting the modem.`;

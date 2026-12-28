@@ -55,6 +55,45 @@ def backup_capacity(out, parts, verify=True, disk_usage=shutil.disk_usage):
             'ready': free >= required, 'backup_bytes': total}
 
 
+def backup_destination_problem(out, *, only=None, allow_incomplete=False):
+    """Reject an unusable resume folder before asking the owner to power the modem."""
+    out = Path(out).expanduser().resolve()
+    if out.exists() and not out.is_dir():
+        return 'backup destination is not a folder; choose another path'
+    if (out / 'ARCHIVE.sha256').exists():
+        return 'this folder already contains a sealed backup; choose a new folder'
+    partial = (out / PARTIAL).exists()
+    identity = out / CHIP_IDENTITY
+    if partial and not identity.is_file():
+        return 'unfinished backup has no recorded chip identity; choose a new folder'
+    if identity.exists():
+        try:
+            data = json.loads(identity.read_text())
+            if chip_identity(int(str(data['hwcode']), 0), bytes.fromhex(data['meid'])) != data:
+                raise ValueError('noncanonical identity')
+        except (OSError, AttributeError, KeyError, TypeError, ValueError):
+            return 'backup folder has an invalid chip identity; choose a new folder'
+    marker = out / 'SNAPSHOT.json'
+    if marker.exists():
+        try:
+            saved = json.loads(marker.read_text())['partitions']
+        except (OSError, KeyError, TypeError, ValueError):
+            return 'backup folder has an invalid snapshot marker; choose a new folder'
+        if only is None or saved != list(only):
+            return 'this folder belongs to a different snapshot selection; choose a new folder'
+    degraded = out / DEGRADED
+    if degraded.exists():
+        if not allow_incomplete:
+            return 'this folder has unread optional ranges; enable incomplete backup or choose a new folder'
+        try:
+            ranges = json.loads(degraded.read_text())
+            if not isinstance(ranges, dict) or ranges.keys() - OPTIONAL_PARTITIONS:
+                return 'backup folder has invalid unread ranges; choose a new folder'
+        except (OSError, TypeError, ValueError):
+            return 'backup folder has invalid unread ranges; choose a new folder'
+    return None
+
+
 def read_chunked(readflash, part, path, chunk=CHUNK, say=print, clock=time.monotonic):
     """readflash(addr, length, filename) -> bool for one piece; the pieces are joined into path. False at the first bad piece."""
     tmp = Path(str(path) + ".chunk")
@@ -202,8 +241,6 @@ def main():
     if args.chunk_mib <= 0:
         ap.error("--chunk-mib must be positive")
     out, loader = args.out.expanduser().resolve(), args.loader.expanduser().resolve()
-    if (out / "ARCHIVE.sha256").exists():
-        sys.exit("this folder already contains a sealed backup; choose a new folder")
     layout_text = LAYOUT.read_text()
     parts = parse_mtd(layout_text)
     if args.only:
@@ -212,6 +249,9 @@ def main():
         if unknown:
             sys.exit(f"no such partition: {', '.join(unknown)}")
         parts = [p for p in parts if p["name"] in names]
+    if problem := backup_destination_problem(out, only=[p['name'] for p in parts] if args.only else None,
+                                             allow_incomplete=args.allow_incomplete):
+        sys.exit(problem)
     print(f"{len(parts)} partitions, {sum(p['size'] for p in parts) / 2**20:.0f} MiB"
           f"{'' if args.no_verify else ', each read twice'}; writing to {out}")
     out.mkdir(parents=True, exist_ok=True, mode=0o700)
