@@ -352,7 +352,8 @@ class ServerTests(unittest.TestCase):
         self.assertIn(b'<script type="module" src="/app.mjs">', index)
         self.assertIn(b'href="/styles.css"', index)
         for path, content_type in (("/app.mjs", "text/javascript"), ("/flash-view.mjs", "text/javascript"),
-                                   ("/release-view.mjs", "text/javascript"), ("/recovery-path.mjs", "text/javascript"), ("/html.mjs", "text/javascript"),
+                                   ("/release-view.mjs", "text/javascript"), ("/recovery-path.mjs", "text/javascript"),
+                                   ("/recovery-cases.mjs", "text/javascript"), ("/html.mjs", "text/javascript"),
                                    ("/styles.css", "text/css")):
             with self.subTest(path=path):
                 self.assertEqual(self.call("GET", path)[0], 403)

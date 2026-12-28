@@ -31,7 +31,7 @@ STATIC = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
     **{f"/{name}.mjs": (f"{name}.mjs", "text/javascript; charset=utf-8")
-       for name in ("app", "flash-view", "html", "release-view", "recovery-path")},
+       for name in ("app", "flash-view", "html", "release-view", "recovery-path", "recovery-cases")},
     "/fonts/inter.woff2": ("fonts/inter.woff2", "font/woff2"),
     "/fonts/jetbrains-mono.woff2": ("fonts/jetbrains-mono.woff2", "font/woff2"),
 }

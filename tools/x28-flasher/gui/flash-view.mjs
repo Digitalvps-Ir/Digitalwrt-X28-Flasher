@@ -38,7 +38,7 @@ export function renderFlashForm(state, isBusy) {
     ${
       saved
         ? `<label class="f"><span class="lbl">Source rootfs in the backup</span><select id="fl-backup-rootfs"><option value="a" ${state.flBackupRootfs === "b" ? "" : "selected"}>rootfs_a</option><option value="b" ${state.flBackupRootfs === "b" ? "selected" : ""}>rootfs_b</option></select></label>
-      <p class="mut">Writes the exact saved rootfs and its settings. To return to vendor firmware, use this unit's original vendor backup. This is not a full-device restore; boot order and other partitions stay unchanged.</p>`
+      <p class="mut">Writes the exact saved rootfs and its settings. A backup captured after the boot failure may contain the same broken image; checksum validity does not prove that it boots. To return to vendor firmware, use a known-good original backup of this unit. This is not a full-device restore; boot order and other partitions stay unchanged.</p>`
         : `<label class="f"><span class="lbl">Image to flash</span><select id="fl-image">${optionList(b.images, imageLabel, state.flImage)}</select></label>`
     }
     <label class="f"><span class="lbl">Verified backup of this unit${saved ? " (image source)" : ""}</span><span style="display:flex;gap:8px"><input type="text" id="fl-backup" list="fl-backups" value="${esc(state.flBackup ?? b.backups[0] ?? "")}" placeholder="Folder of your complete verified backup"><datalist id="fl-backups">${optionList(b.backups, (v) => v)}</datalist><button type="button" class="btn" data-act="browse" data-target="fl-backup" data-kind="folder" style="flex:none;height:40px">Browse…</button></span></label>

@@ -28,6 +28,8 @@ The listener is armed **before** the app asks you to connect modem power. It dis
 
 If the modem powers on but the OS does not boot, select **The modem powers on but its OS does not boot**. Identification and backup use USB and do not require SSH. The guided write targets only the boot slot stored in this unit's current USB read; it does not change boot order or reset its try count. A count of five or more, an unreadable slot or count, incomplete backup, or unavailable USB/DA transport stops the guided write. See [no-boot recovery](docs/NO-BOOT-RECOVERY.md).
 
+The no-boot panel also lists the recovery route and evidence limit for each failure stage. A backup made after the failure may contain the broken rootfs; its checksum alone does not prove that it boots. A local, read-only [uncertain-write classifier](docs/NO-BOOT-RECOVERY.md#if-a-write-completion-reply-is-missing) helps interpret a fresh NAND read-back without repeating an unacknowledged write.
+
 ## Download and install
 
 | Platform | Package | Start |

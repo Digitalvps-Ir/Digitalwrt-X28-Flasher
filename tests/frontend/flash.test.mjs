@@ -17,6 +17,7 @@ test('the source controls and disables the flash form appropriately', () => {
   assert(!view.includes('id="fl-image"'));
   assert(!view.includes('id="fl-rehearse"'));
   assert(view.includes('not a full-device restore'));
+  assert(view.includes('checksum validity does not prove that it boots'));
 
   state.flBackup = '/backup/"quoted"';
   assert(draw().includes('value="/backup/&quot;quoted&quot;"'));

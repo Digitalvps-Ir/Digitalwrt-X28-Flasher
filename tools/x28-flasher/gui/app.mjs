@@ -2,6 +2,7 @@ import { consoleHtml, esc, head, optionList } from "./html.mjs";
 import { renderFlashForm } from "./flash-view.mjs";
 import { renderReleaseView } from "./release-view.mjs";
 import { recoveryStep } from "./recovery-path.mjs";
+import { RECOVERY_CASES } from "./recovery-cases.mjs";
 
 const $ = (s) => document.querySelector(s);
 const ICON = {
@@ -42,7 +43,7 @@ const MENU = [
   [
     "boot",
     "Boot slots",
-    "Choose which slot the modem boots: A (OpenWrt) or B (vendor firmware). Over SSH on the running modem.",
+    "Choose which slot the modem boots next. Either slot may hold a different or damaged image. Requires SSH on the running modem.",
   ],
   [
     "read",
@@ -339,6 +340,7 @@ function recoveryPanel() {
     <div><small class="recovery-eyebrow">GUIDED RECOVERY · X28 DU</small><label class="chk" style="margin:8px 0 12px"><input type="checkbox" data-act="no-boot" ${state.noBoot ? "checked" : ""}><span>Modem powers on but its OS does not boot</span></label><h2>${esc(step.title)}</h2><p class="mut">${esc(step.detail)}</p>
     <p class="mut" style="margin-bottom:0">Connection checks may be quick. A full NAND backup, image build and verified write take as long as this unit and host need.</p></div>
     ${control ? `<div class="recovery-control">${control}</div>` : ""}
+    ${state.noBoot ? `<details class="recovery-matrix"><summary>Failure scenarios and recovery routes</summary><div class="recovery-cases">${RECOVERY_CASES.map((item) => `<div><b>${esc(item.signal)}</b><p class="mut">${esc(item.route)}</p></div>`).join("")}</div></details>` : ""}
   </section>`;
 }
 function viewHome() {
