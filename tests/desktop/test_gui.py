@@ -321,6 +321,14 @@ class ServerTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'no recorded chip identity'):
                 self.app.backup_space(out)
 
+    def test_no_boot_flash_requires_current_usb_selection_and_same_target(self):
+        with self.assertRaisesRegex(ValueError, 'live USB boot-selection'):
+            self.app.start_job('flash', {'no_boot': True, 'slot': 'a'})
+        self.app.info = {'boot_slot': 'b'}
+        self.app.session = types.SimpleNamespace(connected=True, closing=False, code=None)
+        with self.assertRaisesRegex(ValueError, 'live USB boot-selection'):
+            self.app.start_job('flash', {'no_boot': True, 'slot': 'a'})
+
     def test_new_usb_session_drops_the_previous_device_identity(self):
         self.app.info = {"hwcode": 2450, "meid": "previous-unit"}
         with tempfile.TemporaryDirectory() as folder, \

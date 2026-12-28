@@ -70,6 +70,14 @@ class UartTests(unittest.TestCase):
 
 
 class BackupTests(unittest.TestCase):
+    def test_partial_snapshot_cannot_be_used_as_complete_backup(self):
+        root = Path(tempfile.mkdtemp())
+        (root / "SNAPSHOT.json").write_text('{"partitions":["misc","rootfs_b"]}')
+        (root / "ARCHIVE.sha256").write_text('0' * 64 + '  backup.tar.gz')
+        (root / "images").mkdir()
+        (root / "images" / "mtd01-rootfs_b.bin").write_bytes(b"old")
+        self.assertIn("partial snapshot", wizard.backup_problem(root))
+
     def test_backup_collects_answers_and_runs_the_tool(self):
         ran = []
         fl = types.SimpleNamespace(PRIVATE=Path(tempfile.mkdtemp()), default_backup_dir=lambda: Path("/x/b"), power_off_countdown=lambda: ran.append("countdown"),
@@ -89,6 +97,7 @@ class BackupTests(unittest.TestCase):
         old = fl.PRIVATE / "backups" / "x28-backup-old"
         old.mkdir(parents=True)
         (old / "SHA256SUMS.partial").write_text("aa  images/a\nbb  images/b\n")
+        (old / "chip-identity.json").write_text('{"hwcode":"0x992","meid":"abababababababababababababababab"}')
         fl.default_backup_dir = lambda: fl.PRIVATE / "backups" / "x28-backup-new"
         da = fl.PRIVATE / "DA.bin"
         da.write_bytes(b"x")
@@ -98,6 +107,25 @@ class BackupTests(unittest.TestCase):
         wizard.backup(fl, ui, cfg)
         self.assertEqual(ran[0][1], str(old))
         self.assertIn('--allow-incomplete', ran[0])
+
+    def test_legacy_partial_without_identity_is_not_offered_for_resume(self):
+        root = Path(tempfile.mkdtemp())
+        old = root / "backups" / "x28-backup-old"
+        old.mkdir(parents=True)
+        (old / "SHA256SUMS.partial").write_text("aa  images/a\n")
+        da = root / "DA.bin"
+        da.write_bytes(b"x")
+        cfg = wizard.Config(root / "c.json")
+        cfg.set("loader", str(da))
+        new = root / "backups" / "x28-backup-new"
+        calls = []
+        fl = types.SimpleNamespace(PRIVATE=root, default_backup_dir=lambda: new,
+                                   power_off_countdown=lambda: None,
+                                   run_tool=lambda s, a: calls.append(a) or 0)
+        ui = types.SimpleNamespace(text=lambda msg, default="": str(default),
+                                   confirm=lambda msg, default=True: True)
+        self.assertEqual(wizard.backup(fl, ui, cfg), 0)
+        self.assertEqual(calls[0][1], str(new))
 
 
 class PlainPromptTests(unittest.TestCase):

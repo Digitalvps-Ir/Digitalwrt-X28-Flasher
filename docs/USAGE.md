@@ -39,6 +39,8 @@ Do not press modem buttons unless the app explicitly tells you to.
 The app reads hardware information, identifiers, partitions and the four copies of the boot record. **Boot slot** is the stored boot selection,
 not proof of which OS was running. An unreadable or ambiguous record is shown as unknown.
 
+If the modem powers on but the OS does not boot, select the no-boot option on Overview or Install OpenWrt. USB identification, backup and guarded rootfs writing do not require SSH. The guided write uses only the stored boot slot read in this live USB session; it does not change `misc` or boot order. See [no-boot recovery](NO-BOOT-RECOVERY.md).
+
 The download-agent connection stays open for subsequent USB actions. Do not power-cycle between actions unless prompted.
 When finished, click **Disconnect**, then power-cycle the modem to boot normally.
 
@@ -46,7 +48,7 @@ When finished, click **Disconnect**, then power-cycle the modem to boot normally
 
 Choose a writable output folder, such as a new folder under Documents, and let the job finish. Do not use a protected application-install folder.
 The app checks free host disk space before opening USB. The standard 1,022 MiB layout needs about 2.5 GiB free for the images, uncompressed archive, verification scratch space and a margin. Choose another drive if the selected folder is short on space. By default the app reads partitions twice and checks their hashes; disabling the second read reduces verification and scratch space.
-A stopped backup can be resumed by selecting the same folder **on the same physical modem**. New captures record chip identity before reading the first partition and reject a different modem. A legacy unfinished folder with `SHA256SUMS.partial` but no `chip-identity.json` cannot be resumed safely; start a new folder. Already sealed older archives remain readable. A partial run without the final archive checksum is not a finished backup.
+A stopped backup can be resumed by selecting the same folder **on the same physical modem**. New captures record chip identity before reading the first partition and reject a different modem. A legacy unfinished folder with `SHA256SUMS.partial` but no `chip-identity.json` cannot be resumed safely; start a new folder. Already sealed older archives remain readable. A partial run without the final archive checksum is not a finished backup. The five-partition quick snapshot used by the stock SSH workflow is not a complete backup for a rootfs write, even if its own archive checksum is valid.
 The app checks the selected folder before asking you to connect modem power. A sealed backup, invalid identity file or incompatible snapshot selection cannot be resumed there. If the folder already records unread optional ranges, select **Allow an incomplete backup of optional partitions** to continue that degraded capture.
 
 If a read repeatedly fails, **Allow an incomplete backup of optional partitions** (`--allow-incomplete` for `usb_backup.py`) can keep a readable prefix of `user_data`. The existing crash-log exception (`expdb`) still works without the option. Boot, firmware, device configuration, identity, calibration and unknown partitions must read in full. An empty read still fails. If another partition remains after a tolerated fault, power-cycle and resume with the same folder and option.

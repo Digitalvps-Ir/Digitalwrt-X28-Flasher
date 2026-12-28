@@ -1,5 +1,5 @@
 /* Read-only decisions for the overview. No step authorizes a flash or a retry. */
-export function recoveryStep(st, diagnostics) {
+export function recoveryStep(st, diagnostics, { noBoot = false } = {}) {
   if (!st) return { title: "Checking the workstation", detail: "Loading the local recovery state." };
   if (st.job?.running) return {
     title: "Operation in progress",
@@ -30,9 +30,14 @@ export function recoveryStep(st, diagnostics) {
     screen: "read", label: "Inspect NAND",
   };
   if (failure === "HANDSHAKE_TIMEOUT") return {
-    title: "Prepare the listener before power",
-    detail: "Check the direct USB data cable and stable modem power. Start read-only identification first; connect power only at the ready prompt. The COM number is not fixed.",
-    action: "connect", label: "Identify again",
+    title: "USB arrived; handshake did not finish",
+    detail: "Check the direct USB data cable and stable modem power. Arm the listener before connecting power. The port number is not fixed; review the port watch before another attempt.",
+    action: "du-diagnostics", label: "Review USB watch",
+  };
+  if (noBoot && !st.info_current && diagnostics?.monitor?.no_arrival_observed) return {
+    title: "No MediaTek USB arrival recorded",
+    detail: "The watch saw no matching USB port during its recorded interval. Check cable, power and host access. If the preloader is damaged, X28 BROM or test-point entry needs hardware evidence; this app cannot reach NAND without a USB transport.",
+    action: "du-diagnostics", label: "Review USB watch",
   };
   if (failure === "DA_REACHED" && !st.info_current) return {
     title: "Handshake reached the DA",
@@ -50,10 +55,23 @@ export function recoveryStep(st, diagnostics) {
     screen: "backup", label: "Open backup",
   };
   if (!st.build?.backups?.length) return {
-    title: "Back up this unit",
-    detail: "Capture and verify the full board before writing. NAND size and read speed determine the time.",
+    title: noBoot ? "Capture the unbootable unit over USB" : "Back up this unit",
+    detail: noBoot ? "The OS need not boot for a DA backup. Capture and verify this unit's NAND before any write. If a required partition cannot be read, keep the partial evidence; it does not authorize a flash." : "Capture and verify the full board before writing. NAND size and read speed determine the time.",
     screen: "backup", label: "Open backup",
   };
+  if (noBoot) {
+    const slot = String(st.info?.boot_slot || "").toLowerCase();
+    if (slot !== "a" && slot !== "b") return {
+      title: "Boot selection is unreadable",
+      detail: "Do not guess a slot or write misc. Inspect the NAND read result and preserve this unit's backup before choosing a target.",
+      screen: "read", label: "Inspect NAND",
+    };
+    return {
+      title: `Review recovery of stored slot ${slot.toUpperCase()}`,
+      detail: "The USB read reports the stored boot selection, not a running OS. Review the verified backup and image, then explicitly confirm a write to that slot. The boot selector stays unchanged.",
+      screen: "flash", label: "Review USB recovery",
+    };
+  }
   return {
     title: "Review the recovery source",
     detail: "A completed backup folder is listed. Verify it belongs to this unit, then choose a signed image or build from its backup. The app checks compatibility before any write.",

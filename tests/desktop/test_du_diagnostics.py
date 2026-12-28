@@ -1,5 +1,6 @@
 """Synthetic, read-only DU diagnostics tests; never touch a real USB device."""
 import types
+import time
 import unittest
 
 from tests import TOOLS  # noqa: F401 - adds the application modules to sys.path
@@ -34,6 +35,26 @@ class DiagnosticsTests(unittest.TestCase):
         result = du_diagnostics.snapshot([], lambda: ports)
         self.assertEqual([port["port"] for port in result["ports"]], ["COM6", "COM11"])
         self.assertNotIn("PRIVATE", str(result))
+
+    def test_linux_mediatek_ports_are_seen_without_serial_numbers(self):
+        ports = [types.SimpleNamespace(device='/dev/ttyACM0', vid=0x0E8D, pid=0x2000, serial_number='SECRET'),
+                 types.SimpleNamespace(device='/dev/ttyUSB1', vid=0x0E8D, pid=0x2001, serial_number='SECRET'),
+                 types.SimpleNamespace(device='/dev/ttyACM2', vid=0x1234, pid=0x5678)]
+        result = du_diagnostics.ports_snapshot(lambda: ports)
+        self.assertEqual([port['port'] for port in result], ['/dev/ttyACM0', '/dev/ttyUSB1'])
+        self.assertNotIn('SECRET', str(result))
+
+    def test_no_arrival_requires_a_real_watch_without_scan_errors(self):
+        monitor = du_diagnostics.PortMonitor(scan=lambda: [])
+        monitor.started = time.monotonic() - 11
+        monitor.ended = time.monotonic()
+        monitor.samples = 2
+        self.assertTrue(monitor.status()['no_arrival_observed'])
+        monitor.scan_errors = 1
+        self.assertFalse(monitor.status()['no_arrival_observed'])
+        monitor.scan_errors = 0
+        monitor.saw_port = True
+        self.assertFalse(monitor.status()['no_arrival_observed'])
 
     def test_com_renumbering_across_disconnect_is_recorded(self):
         states = [[{"port": "COM1", "vid": "0E8D", "pid": "2000"}], [],

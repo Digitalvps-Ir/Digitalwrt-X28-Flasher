@@ -24,11 +24,13 @@ def ports_snapshot(comports=None):
             continue
         name = str(getattr(port, "device", ""))
         # Do not let a driver supplied string become HTML or a log disclosure.
-        if not re.fullmatch(r"COM\d+", name, re.I):
+        if not (re.fullmatch(r"COM\d+", name, re.I) or re.fullmatch(r"/dev/tty(?:ACM|USB)\d+", name)):
             continue
         pid = getattr(port, "pid", None)
-        found.append({"port": name.upper(), "vid": "0E8D", "pid": f"{pid:04X}" if isinstance(pid, int) else "unknown"})
-    return sorted(found, key=lambda item: int(item["port"][3:]))
+        found.append({"port": name.upper() if name.upper().startswith("COM") else name,
+                      "vid": "0E8D", "pid": f"{pid:04X}" if isinstance(pid, int) else "unknown"})
+    return sorted(found, key=lambda item: (0, int(item["port"][3:])) if item["port"].startswith("COM")
+                  else (1, item["port"]))
 
 
 def classify(lines):
@@ -110,6 +112,10 @@ class PortMonitor:
         self.thread = None
         self.last_single = None
         self.last_single_at = 0
+        self.samples = 0
+        self.scan_errors = 0
+        self.saw_port = False
+        self.ended = None
 
     def sample_once(self, now=None, clock=None):
         now = now or datetime.now(timezone.utc).isoformat(timespec="milliseconds")
@@ -119,7 +125,9 @@ class PortMonitor:
         except (OSError, ValueError):
             found = None
         with self.lock:
+            self.samples += 1
             if found is None:
+                self.scan_errors += 1
                 self.events.append({"at": now, "kind": "scan-error", "ports": []})
             elif found != self.current:
                 self.current = found
@@ -133,6 +141,7 @@ class PortMonitor:
                     event["previous_port"] = self.last_single["port"]
                 self.events.append(event)
             if found is not None:
+                self.saw_port = self.saw_port or bool(found)
                 if len(found) == 1:
                     self.last_single, self.last_single_at = found[0], clock
                 elif len(found) > 1:
@@ -145,6 +154,8 @@ class PortMonitor:
                 return
             self.active, self.events, self.current = True, [], []
             self.last_single, self.last_single_at = None, 0
+            self.samples, self.scan_errors = 0, 0
+            self.saw_port, self.ended = False, None
             self.started = time.monotonic()
             self.stop_event.clear()
         self.thread = threading.Thread(target=self._run, daemon=True)
@@ -157,6 +168,7 @@ class PortMonitor:
                 self.sample_once()
         finally:
             with self.lock:
+                self.ended = time.monotonic()
                 self.active = False
 
     def stop(self):
@@ -166,5 +178,8 @@ class PortMonitor:
 
     def status(self):
         with self.lock:
+            elapsed = max(0, (self.ended or time.monotonic()) - self.started) if self.started is not None else 0
             return {"active": self.active, "ports": list(self.current), "events": list(self.events),
-                    "duration_seconds": self.duration, "interval_ms": round(self.interval * 1000)}
+                    "duration_seconds": self.duration, "interval_ms": round(self.interval * 1000),
+                    "watched_seconds": round(elapsed), "samples": self.samples, "scan_errors": self.scan_errors,
+                    "no_arrival_observed": not self.active and elapsed >= 10 and self.samples > 1 and self.scan_errors == 0 and not self.saw_port}

@@ -11,19 +11,26 @@ export function renderFlashForm(state, isBusy) {
   const st = state.st,
     b = st.build,
     saved = state.flSource === "backup";
+  const bootSlot = st.info_current && ["a", "b"].includes(String(st.info?.boot_slot).toLowerCase())
+    ? String(st.info.boot_slot).toLowerCase() : null;
+  const recoveryBlocked = state.noBoot && !bootSlot
+    ? "Read the boot selection from this unit over USB first. An unknown or previous selection cannot safely choose a recovery target."
+    : "";
   const blocked =
-    !saved && !b.images.length
+    recoveryBlocked || (!saved && !b.images.length
       ? "No built/downloaded image yet. Prepare a firmware image first, or choose a backup rootfs."
-      : "";
+      : "");
   return `<div class="box" style="padding:18px;display:grid;gap:14px;max-width:760px">
+    <label class="chk"><input type="checkbox" data-act="no-boot" ${state.noBoot ? "checked" : ""}><span>The modem powers on but its OS does not boot</span></label>
+    ${state.noBoot ? `<div class="mut">USB recovery does not need the OS or SSH. ${bootSlot ? `This live USB read shows stored boot slot <b>${bootSlot.toUpperCase()}</b>. Review that target below; the selected slot is not proof of a running OS.` : "Identify the unit over USB to read its stored boot selection before choosing a target."} Flashing does not switch the boot selector. A complete verified backup of this physical unit is still required.</div>` : ""}
     <div><span class="lbl">Image source</span>
       <label class="chk"><input type="radio" name="fl-source" value="image" data-act="fl-source" ${saved ? "" : "checked"}><span>Built / downloaded image</span></label>
       <label class="chk"><input type="radio" name="fl-source" value="backup" data-act="fl-source" ${saved ? "checked" : ""}><span>Rootfs from a verified backup (restore saved firmware)</span></label>
     </div>
     <div><span class="lbl">Target slot to write</span>
       <div style="display:flex;gap:10px;margin-top:6px;flex-wrap:wrap">
-        <label class="chk" style="border:1px solid var(--acc);border-radius:10px;padding:10px 14px"><input type="radio" name="fl-slot" value="a" ${state.flSlot === "b" ? "" : "checked"}><span><b>Slot A</b> · replaces the image in A, even if A is selected to boot. Slot B and boot order stay unchanged.</span></label>
-        <label class="chk" style="border:1px solid var(--line);border-radius:10px;padding:10px 14px"><input type="radio" name="fl-slot" value="b" ${state.flSlot === "b" ? "checked" : ""}><span><b>Slot B</b> · replaces the image in B, even if A is selected to boot. Slot A and boot order stay unchanged. Select B in Boot order afterwards if needed.</span></label>
+        <label class="chk" style="border:1px solid var(--acc);border-radius:10px;padding:10px 14px"><input type="radio" name="fl-slot" value="a" ${state.flSlot === "b" ? "" : "checked"} ${state.noBoot && bootSlot !== "a" ? "disabled" : ""}><span><b>Slot A</b> · replaces the image in A, even if A is selected to boot. Slot B and boot order stay unchanged.</span></label>
+        <label class="chk" style="border:1px solid var(--line);border-radius:10px;padding:10px 14px"><input type="radio" name="fl-slot" value="b" ${state.flSlot === "b" ? "checked" : ""} ${state.noBoot && bootSlot !== "b" ? "disabled" : ""}><span><b>Slot B</b> · replaces the image in B, even if A is selected to boot. Slot A and boot order stay unchanged. Boot order can only be changed later if SSH becomes available.</span></label>
       </div></div>
     ${
       saved

@@ -436,6 +436,11 @@ class App:
         with self.lock:
             if self.current and self.current.code is None:
                 raise RuntimeError("another job is still running")
+            if action == "flash" and params.get("no_boot") is True:
+                live = self.info and self.session and self.session.connected and not self.session.closing and self.session.code is None
+                slot = str(self.info.get("boot_slot") or "").lower() if live else ""
+                if slot not in ("a", "b") or params.get("slot") != slot:
+                    raise ValueError("no-boot recovery requires a live USB boot-selection read and writing that stored slot")
             loader = self.loader_path(params)
             if action in ("identify", "backup"):
                 if not Path(loader).is_file():

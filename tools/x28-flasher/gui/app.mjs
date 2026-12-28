@@ -66,6 +66,7 @@ const state = {
   duTimer: null,
   pollProfile: "auto",
   autoMonitor: false,
+  noBoot: false,
 };
 
 async function api(path, body) {
@@ -296,7 +297,7 @@ function setupPanel() {
     ${row(s.mtkclient, "mtkclient, pinned and patched for the X28", s.mtkclient ? "" : btn("setup", "Install", !s.python || !s.libusb))}
     ${s.restart ? row(false, "Installed. Restart the page to use it.", btn("restart", "Restart now")) : ""}`
     }
-    ${row(st.loader.ok, st.loader.ok ? `Download agent: <span class="mono mut">${esc(st.loader.path)}</span>` : "Download agent file (DA_BR.bin): not found. It is not shipped with the tool.", btn("loader", st.loader.ok ? "Change…" : "Choose file…"))}
+    ${row(st.loader.ok, st.loader.ok ? `Download agent: <span class="mono mut">${esc(st.loader.path)}</span>` : "Bundled download agent (DA_BR.bin) was not found. Reinstall the package or choose a verified copy.", btn("loader", st.loader.ok ? "Change…" : "Choose file…"))}
     ${show ? consoleHtml() : ""}</div>`;
 }
 function duPanel() {
@@ -318,22 +319,23 @@ function duPanel() {
     ${d ? `<div style="margin-top:15px">
       <p class="mono">${hostText}</p>
       <b>${esc(d.result.code)}</b><p class="mut">${esc(d.result.advice)}</p>
-      <p class="mono">${d.ports.length ? d.ports.map((p) => `${esc(p.port)} · 0E8D:${esc(p.pid)}`).join(" · ") : "No MediaTek COM port in this snapshot"}</p>
+      <p class="mono">${d.ports.length ? d.ports.map((p) => `${esc(p.port)} · 0E8D:${esc(p.pid)}`).join(" · ") : "No MediaTek USB port in this snapshot"}</p>
       ${monitor?.active ? `<small class="mut" style="display:block;margin-top:8px">Watching every ${monitor.interval_ms} ms for up to ${duration} minutes · start the modem's normal power sequence when ready</small>` : ""}
-      ${events.length ? `<ol class="du-events">${events.map((e) => `<li><time>${esc(new Date(e.at).toLocaleTimeString())}</time> ${e.kind === "possible-renumber" ? `Possible COM change ${esc(e.previous_port)} → ${esc(e.ports[0]?.port || "unknown")}` : `${esc(e.kind)} · ${e.ports.length ? e.ports.map((p) => `${esc(p.port)} (${esc(p.pid)})`).join(", ") : "no MediaTek COM port"}`}</li>`).join("")}</ol>` : ""}
+      ${monitor?.no_arrival_observed ? `<p class="warn" role="status">No MediaTek USB arrival was recorded during ${monitor.watched_seconds} seconds of watching. Check the data cable, power and host USB access. This observation alone does not prove that the preloader is damaged.</p>` : ""}
+      ${events.length ? `<ol class="du-events">${events.map((e) => `<li><time>${esc(new Date(e.at).toLocaleTimeString())}</time> ${e.kind === "possible-renumber" ? `Possible port change ${esc(e.previous_port)} → ${esc(e.ports[0]?.port || "unknown")}` : `${esc(e.kind)} · ${e.ports.length ? e.ports.map((p) => `${esc(p.port)} (${esc(p.pid)})`).join(", ") : "no MediaTek USB port"}`}</li>`).join("")}</ol>` : ""}
       <small class="mut" style="display:block;margin-top:8px">${esc(d.note)}</small>
     </div>` : ""}
   </div>`;
 }
 function recoveryPanel() {
-  const step = recoveryStep(state.st, state.duDiagnostics);
+  const step = recoveryStep(state.st, state.duDiagnostics, { noBoot: state.noBoot });
   const control = step.action
     ? `<button class="primary" data-act="${step.action}" ${busy() ? "disabled" : ""}>${esc(step.label)}</button>`
     : step.screen
       ? `<button class="primary" data-go="${step.screen}" ${busy() ? "disabled" : ""}>${esc(step.label)}</button>`
       : "";
   return `<section class="box recovery-path" aria-label="Guided recovery path">
-    <div><small class="recovery-eyebrow">GUIDED RECOVERY · X28 DU</small><h2>${esc(step.title)}</h2><p class="mut">${esc(step.detail)}</p>
+    <div><small class="recovery-eyebrow">GUIDED RECOVERY · X28 DU</small><label class="chk" style="margin:8px 0 12px"><input type="checkbox" data-act="no-boot" ${state.noBoot ? "checked" : ""}><span>Modem powers on but its OS does not boot</span></label><h2>${esc(step.title)}</h2><p class="mut">${esc(step.detail)}</p>
     <p class="mut" style="margin-bottom:0">Connection checks may be quick. A full NAND backup, image build and verified write take as long as this unit and host need.</p></div>
     ${control ? `<div class="recovery-control">${control}</div>` : ""}
   </section>`;
@@ -542,15 +544,15 @@ function viewBoot() {
     on = sel === "b",
     ready = b.info && !b.working,
     changed = ready && sel !== b.info.boot;
-  return `${head("Boot slots", "Which slot the modem boots at its next power-up: A is the OpenWrt image, B is the vendor firmware. Needs the modem running and reachable over SSH; the USB connection is not used.")}
+  return `${head("Boot slots", "Choose which slot the modem tries at its next power-up. Either slot may contain OpenWrt, vendor firmware or a damaged image. This screen needs the modem running and reachable over SSH; USB is not used.")}
   <div class="box" style="padding:18px;display:grid;gap:16px;max-width:760px">
     <label class="f"><span class="lbl">Modem address (empty: try 192.168.70.1, then the vendor's 192.168.0.1)</span><input type="text" id="boot-addr" value="${esc(addr())}" placeholder="192.168.70.1 or 192.168.1.1:22"></label>
     <label class="f"><span class="lbl">Root password (only if the modem has one and no key is installed; not saved)</span><input type="password" id="boot-pw" value="${esc(b.pw || "")}" autocomplete="off"></label>
     ${b.error ? `<div class="warn">${esc(b.error)}</div>` : b.info ? "" : `<div class="mut">Asking the modem…</div>`}
     <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
-      <span style="font-weight:${on ? 400 : 700}">Slot A · OpenWrt</span>
+      <span style="font-weight:${on ? 400 : 700}">Slot A</span>
       <button class="tog${on ? " on" : ""}" role="switch" aria-checked="${on}" data-act="boot-pick" ${ready ? "" : "disabled"}><i></i></button>
-      <span style="font-weight:${on ? 700 : 400}">Slot B · vendor firmware</span>
+      <span style="font-weight:${on ? 700 : 400}">Slot B</span>
       <button class="btn" data-act="boot-reload" ${b.working ? "disabled" : ""} style="margin-left:auto">Read again</button>
     </div>
     <div><button class="primary" data-act="boot-toggle" ${changed ? "" : "disabled"}>Change boot order</button></div>
@@ -718,6 +720,14 @@ document.addEventListener("click", async (e) => {
     return api(`/api/job/${state.job.id}/input`, { text: t.dataset.send });
   const a = t.dataset.act;
   if (busy() && STARTS.includes(a)) return;
+  if (a === "no-boot") {
+    state.noBoot = t.checked;
+    state.flBackup = $("#fl-backup")?.value ?? state.flBackup;
+    state.flImage = $("#fl-image")?.value ?? state.flImage;
+    const stored = state.st?.info_current ? String(state.st.info?.boot_slot || "").toLowerCase() : "";
+    if (state.noBoot && ["a", "b"].includes(stored)) state.flSlot = stored;
+    return drawView();
+  }
   if (a === "du-diagnostics") {
     try { state.duDiagnostics = await api("/api/du-diagnostics"); drawView(); }
     catch (er) { alert(er.message); }
@@ -989,6 +999,7 @@ document.addEventListener("click", async (e) => {
       Object.assign(params, {
         slot:
           document.querySelector('input[name="fl-slot"]:checked')?.value || "a",
+        no_boot: state.noBoot,
         candidate: $("#fl-image")?.value || "",
         backup_rootfs: $("#fl-backup-rootfs")?.value || null,
         backup: $("#fl-backup").value.trim(),
